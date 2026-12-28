@@ -1,0 +1,11 @@
+CREATE TABLE public.meta_ads_drafts (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), created_by uuid NOT NULL REFERENCES auth.users(id), brief jsonb NOT NULL DEFAULT '{}'::jsonb, remote_ids jsonb NOT NULL DEFAULT '{}'::jsonb, state text NOT NULL DEFAULT 'draft' CHECK (state IN ('draft','creating','ready','needs_review')), last_error text, created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now());
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.meta_ads_drafts TO authenticated;
+GRANT ALL ON public.meta_ads_drafts TO service_role;
+ALTER TABLE public.meta_ads_drafts ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "Administrators manage ad drafts" ON public.meta_ads_drafts FOR ALL TO authenticated USING ((SELECT public.has_role((SELECT auth.uid()), 'admin'))) WITH CHECK ((SELECT public.has_role((SELECT auth.uid()), 'admin')));
+CREATE TABLE public.meta_ads_report_cache (cache_key text PRIMARY KEY, response jsonb NOT NULL, expires_at timestamptz NOT NULL, created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now());
+GRANT ALL ON public.meta_ads_report_cache TO service_role;
+ALTER TABLE public.meta_ads_report_cache ENABLE ROW LEVEL SECURITY;
+CREATE FUNCTION public.meta_ads_touch_updated_at() RETURNS trigger LANGUAGE plpgsql SET search_path = public AS $$ BEGIN NEW.updated_at = now(); RETURN NEW; END; $$;
+CREATE TRIGGER meta_ads_drafts_updated BEFORE UPDATE ON public.meta_ads_drafts FOR EACH ROW EXECUTE FUNCTION public.meta_ads_touch_updated_at();
+CREATE TRIGGER meta_ads_cache_updated BEFORE UPDATE ON public.meta_ads_report_cache FOR EACH ROW EXECUTE FUNCTION public.meta_ads_touch_updated_at();

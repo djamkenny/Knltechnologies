@@ -1,0 +1,2 @@
+ALTER TABLE public.store_automation ADD COLUMN IF NOT EXISTS auto_post boolean NOT NULL DEFAULT false, ADD COLUMN IF NOT EXISTS post_channel_ids uuid[] NOT NULL DEFAULT '{}';
+ALTER TABLE public.store_automation_outputs ADD COLUMN IF NOT EXISTS post_result text;

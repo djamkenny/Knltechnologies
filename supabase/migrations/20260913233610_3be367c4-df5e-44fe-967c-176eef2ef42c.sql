@@ -1,0 +1,3 @@
+ALTER TABLE public.awareness_settings ADD COLUMN IF NOT EXISTS style text NOT NULL DEFAULT 'mixed';
+CREATE EXTENSION IF NOT EXISTS pg_cron WITH SCHEMA extensions;
+CREATE EXTENSION IF NOT EXISTS pg_net WITH SCHEMA extensions;

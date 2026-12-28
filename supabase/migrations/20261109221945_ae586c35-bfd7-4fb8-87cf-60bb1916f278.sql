@@ -1,0 +1,1 @@
+ALTER TABLE public.client_team ALTER COLUMN partner_id DROP NOT NULL;

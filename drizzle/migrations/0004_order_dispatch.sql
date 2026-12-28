@@ -1,0 +1,1 @@
+ALTER TABLE public.supermarket_orders ADD COLUMN IF NOT EXISTS rider_name text, ADD COLUMN IF NOT EXISTS rider_phone text, ADD COLUMN IF NOT EXISTS delivery_photo_url text;

@@ -1,0 +1,1 @@
+ALTER TABLE public.hr_agencies ADD COLUMN IF NOT EXISTS brand_name text, ADD COLUMN IF NOT EXISTS brand_tagline text, ADD COLUMN IF NOT EXISTS brand_color text, ADD COLUMN IF NOT EXISTS brand_logo text;

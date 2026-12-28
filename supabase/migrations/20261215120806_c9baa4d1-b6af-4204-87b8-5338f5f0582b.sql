@@ -1,0 +1,2 @@
+CREATE POLICY "No direct access to shortlists" ON public.hr_shortlists FOR ALL TO anon, authenticated USING (false) WITH CHECK (false);
+CREATE POLICY "No direct access to shortlist decisions" ON public.hr_shortlist_decisions FOR ALL TO anon, authenticated USING (false) WITH CHECK (false);

@@ -1,0 +1,21 @@
+CREATE TABLE IF NOT EXISTS public.leads (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  channel text NOT NULL DEFAULT 'web',
+  company text,
+  contact_name text,
+  email text,
+  phone text,
+  source text,
+  status text NOT NULL DEFAULT 'new',
+  tier integer NOT NULL DEFAULT 3,
+  score numeric NOT NULL DEFAULT 0,
+  payload jsonb NOT NULL DEFAULT '{}'::jsonb,
+  reasoning jsonb NOT NULL DEFAULT '{}'::jsonb,
+  routed_to text,
+  delivered_at timestamptz,
+  listing_id uuid,
+  store_id uuid,
+  owner_user_id uuid,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);

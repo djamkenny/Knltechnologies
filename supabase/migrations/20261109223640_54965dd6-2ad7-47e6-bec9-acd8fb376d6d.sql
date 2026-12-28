@@ -1,0 +1,1 @@
+ALTER TABLE public.client_project_tasks ADD COLUMN IF NOT EXISTS login_username text, ADD COLUMN IF NOT EXISTS login_secret text;

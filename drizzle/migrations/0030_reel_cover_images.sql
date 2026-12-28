@@ -1,0 +1,2 @@
+ALTER TABLE public.public_reels ADD COLUMN IF NOT EXISTS thumbnail_url text;
+COMMENT ON COLUMN public.public_reels.thumbnail_url IS 'Optional uploaded cover picture used as the video poster before playback.';

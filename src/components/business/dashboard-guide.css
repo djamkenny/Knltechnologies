@@ -1,0 +1,12 @@
+.dashboard-guide-focus {
+  outline: 3px solid var(--shop-coral);
+  outline-offset: 4px;
+  scroll-margin-top: 5rem;
+  animation: dashboard-guide-highlight 1.4s ease-in-out 2;
+}
+.dashboard-guide-panel { animation: dashboard-guide-enter 220ms ease-out; }
+@keyframes dashboard-guide-highlight { 50% { outline-offset: 8px; } }
+@keyframes dashboard-guide-enter { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+@media (prefers-reduced-motion: reduce) {
+  .dashboard-guide-focus, .dashboard-guide-panel { animation: none; }
+}

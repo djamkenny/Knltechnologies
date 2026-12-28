@@ -1,0 +1,17 @@
+CREATE TABLE public.hr_members (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), partner_id uuid NOT NULL, user_id uuid NOT NULL UNIQUE, role text NOT NULL CHECK (role IN ('recruiter','employee')), name text NOT NULL, email text NOT NULL, employee_id uuid REFERENCES public.recruit_employees(id) ON DELETE SET NULL, active boolean NOT NULL DEFAULT true, created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now());
+CREATE TABLE public.hr_tasks (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), partner_id uuid NOT NULL, member_id uuid NOT NULL REFERENCES public.hr_members(id) ON DELETE CASCADE, client_id uuid REFERENCES public.recruit_clients(id) ON DELETE SET NULL, title text NOT NULL, preset text, instructions text, due_date date, priority text NOT NULL DEFAULT 'normal', status text NOT NULL DEFAULT 'todo' CHECK (status IN ('todo','submitted','approved','returned')), submission_note text, submission_link text, review_note text, submitted_at timestamptz, approved_at timestamptz, created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now());
+CREATE INDEX hr_members_partner_idx ON public.hr_members(partner_id);
+CREATE INDEX hr_members_employee_idx ON public.hr_members(employee_id);
+CREATE INDEX hr_tasks_partner_idx ON public.hr_tasks(partner_id);
+CREATE INDEX hr_tasks_member_idx ON public.hr_tasks(member_id);
+CREATE INDEX hr_tasks_client_idx ON public.hr_tasks(client_id);
+GRANT SELECT ON public.hr_members TO authenticated;
+GRANT SELECT ON public.hr_tasks TO authenticated;
+GRANT ALL ON public.hr_members TO service_role;
+GRANT ALL ON public.hr_tasks TO service_role;
+ALTER TABLE public.hr_members ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.hr_tasks ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "Agency owner or the member reads" ON public.hr_members FOR SELECT TO authenticated USING (user_id = (SELECT auth.uid()) OR partner_id = (SELECT public.current_partner_id()) OR (SELECT public.has_role((SELECT auth.uid()), 'admin')));
+CREATE POLICY "Agency owner or assignee reads" ON public.hr_tasks FOR SELECT TO authenticated USING (partner_id = (SELECT public.current_partner_id()) OR member_id IN (SELECT id FROM public.hr_members WHERE user_id = (SELECT auth.uid())) OR (SELECT public.has_role((SELECT auth.uid()), 'admin')));
+CREATE TRIGGER hr_members_touch BEFORE UPDATE ON public.hr_members FOR EACH ROW EXECUTE FUNCTION public.recruit_touch();
+CREATE TRIGGER hr_tasks_touch BEFORE UPDATE ON public.hr_tasks FOR EACH ROW EXECUTE FUNCTION public.recruit_touch();

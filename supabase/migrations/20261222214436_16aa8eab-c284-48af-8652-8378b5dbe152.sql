@@ -1,0 +1,2 @@
+ALTER TABLE public.hr_shortlists ADD COLUMN customer_slug text;
+ALTER TABLE public.hr_shortlists ADD CONSTRAINT hr_shortlists_customer_slug_check CHECK (customer_slug IS NULL OR customer_slug ~ '^[a-z0-9]+(-[a-z0-9]+)*$' AND length(customer_slug) <= 60);

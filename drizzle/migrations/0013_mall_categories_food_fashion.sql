@@ -1,0 +1,2 @@
+ALTER TABLE public.storefronts ADD COLUMN IF NOT EXISTS mall_category text, ADD COLUMN IF NOT EXISTS opening_hours text;
+ALTER TABLE public.store_services ADD COLUMN IF NOT EXISTS sizes text[] NOT NULL DEFAULT '{}', ADD COLUMN IF NOT EXISTS colours text[] NOT NULL DEFAULT '{}', ADD COLUMN IF NOT EXISTS made_to_order boolean NOT NULL DEFAULT false, ADD COLUMN IF NOT EXISTS available_today boolean NOT NULL DEFAULT true;

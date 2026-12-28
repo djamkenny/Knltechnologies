@@ -1,0 +1,1 @@
+UPDATE public.engine_access SET auth_user_id = 'ce98a769-da20-4f95-82a0-1c0dcc843903' WHERE lower(email) = 'agrigatefms@gmail.com';

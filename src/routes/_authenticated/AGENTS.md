@@ -1,0 +1,2 @@
+- HR team pages: `hr_members.features` (null = role defaults in `hr.ts` `memberFeatures`) decides which extra HR pages a recruiter/employee sees; owner edits via Team → Features — one per-person switch.
+- HR agency branding (name, tagline, colour, logo as small data URL) lives on `hr_agencies.brand_*`, owner-edited via `saveHrBrand`; the colour overrides `--shop-coral` on the /hr shell only — branding never leaks to other workspaces.

@@ -1,0 +1,2241 @@
+@import "tailwindcss" source(none);
+@source "../src";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+/*
+ * Design system definition.
+ *
+ * The @theme inline block maps CSS custom properties to Tailwind utility
+ * classes (e.g. --color-primary -> bg-primary, text-primary).
+ *
+ * The :root and .dark blocks define the actual color values using oklch.
+ * All colors MUST use oklch format.
+ *
+ * To add a new semantic color:
+ * 1. Add the variable to :root (light value) and .dark (dark value)
+ * 2. Register it in @theme inline as --color-<name>: var(--<name>)
+ */
+
+@theme inline {
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --radius-2xl: calc(var(--radius) + 8px);
+  --radius-3xl: calc(var(--radius) + 12px);
+  --radius-4xl: calc(var(--radius) + 16px);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-ring-offset-background: var(--background);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-surface: var(--surface);
+  --color-tier1: var(--tier1);
+  --color-tier1-soft: var(--tier1-soft);
+  --color-tier2: var(--tier2);
+  --color-tier2-soft: var(--tier2-soft);
+  --color-tier3: var(--tier3);
+  --color-tier3-soft: var(--tier3-soft);
+  --color-grid-line: var(--grid-line);
+  --color-shop-canvas: var(--shop-canvas);
+  --color-shop-surface: var(--shop-surface);
+  --color-shop-green: var(--shop-green);
+  --color-shop-coral: var(--shop-coral);
+  --color-shop-ink: var(--shop-ink);
+  --color-shop-muted: var(--shop-muted);
+  --color-shop-line: var(--shop-line);
+  --color-shop-soft: var(--shop-soft);
+  --color-shop-on-green: var(--shop-on-green);
+  --color-shop-on-coral: var(--shop-on-coral);
+  --color-admin-sidebar: var(--admin-sidebar);
+  --color-admin-sidebar-foreground: var(--admin-sidebar-foreground);
+  --color-admin-sidebar-muted: var(--admin-sidebar-muted);
+  --color-admin-sidebar-line: var(--admin-sidebar-line);
+  --color-admin-sidebar-active: var(--admin-sidebar-active);
+  --color-admin-sidebar-hover: var(--admin-sidebar-hover);
+  --color-admin-sidebar-brand: var(--admin-sidebar-brand);
+  --color-admin-overlay: var(--admin-overlay);
+  --color-admin-icon: var(--admin-icon);
+  --color-admin-icon-foreground: var(--admin-icon-foreground);
+  --color-admin-selected: var(--admin-selected);
+  --color-admin-selected-foreground: var(--admin-selected-foreground);
+  --color-admin-ready: var(--admin-ready);
+  --color-admin-ready-foreground: var(--admin-ready-foreground);
+  --color-admin-preview-foreground: var(--admin-preview-foreground);
+  --color-admin-preview-muted: var(--admin-preview-muted);
+  --color-admin-preview-line: var(--admin-preview-line);
+  --color-admin-preview-glass: var(--admin-preview-glass);
+  --font-shop-display: "Outfit", ui-sans-serif, system-ui, sans-serif;
+  --font-shop-body: "Figtree", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-sans);
+  --font-mono: var(--font-mono);
+}
+
+/* KnL Mall retail system */
+.market-retail,
+.store-retail,
+.listing-retail {
+  --retail-ink: oklch(0.16 0 0);
+  --retail-surface: oklch(1 0 0);
+  --retail-soft: oklch(0.95 0.005 90);
+  --retail-line: oklch(0.82 0.006 90);
+  --retail-line-dark: oklch(0.38 0.01 90);
+  --retail-muted: oklch(0.46 0.01 90);
+  --retail-yellow: oklch(0.87 0.18 94);
+  --retail-yellow-strong: oklch(0.81 0.18 88);
+  --retail-accent: oklch(0.62 0.14 76);
+  --retail-success: oklch(0.48 0.14 145);
+  --retail-deal: oklch(0.52 0.2 25);
+  --retail-whatsapp: oklch(0.78 0.17 156);
+  --retail-whatsapp-strong: oklch(0.72 0.17 156);
+  font-family: var(--font-market-body);
+}
+
+/* Highlighted WhatsApp call-to-action (product page + storefront contact). */
+.wa-highlight {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  width: 100%;
+  padding: 0.75rem;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.18em;
+  color: oklch(0.16 0 0);
+  background: var(--retail-whatsapp, oklch(0.78 0.17 156));
+  border: 1px solid var(--retail-whatsapp-strong, oklch(0.72 0.17 156));
+  border-radius: 2px;
+  transition: background 150ms ease, border-color 150ms ease;
+}
+
+.wa-highlight:hover {
+  background: var(--retail-whatsapp-strong, oklch(0.72 0.17 156));
+}
+
+.market-retail-header {
+  color: var(--retail-surface);
+  background: var(--retail-ink);
+  box-shadow: 0 1px 0 color-mix(in oklab, var(--retail-surface) 12%, transparent);
+}
+
+.market-retail-nav {
+  background: color-mix(in oklab, var(--retail-ink) 88%, var(--retail-muted));
+  scrollbar-width: none;
+}
+
+.market-retail-nav::-webkit-scrollbar {
+  display: none;
+}
+
+.market-search,
+.market-retail :where(input, select, article, section, a),
+.store-retail :where(input, select, article),
+.listing-retail :where(article, aside) {
+  border-radius: 2px;
+}
+
+.market-retail .market-ring-section {
+  min-height: auto;
+}
+
+.market-retail .market-ring-stage {
+  min-height: clamp(27rem, 55vw, 38rem);
+  border-inline: 1px solid var(--retail-line);
+  background: linear-gradient(180deg, oklch(0.21 0.012 88), oklch(0.13 0.005 88));
+}
+
+.market-feature-zone .market-ring-section-compact {
+  min-width: 0;
+  align-self: start;
+  grid-column: 1;
+  grid-row: 1;
+}
+
+.market-feature-zone .market-ring-section-compact .market-ring-stage {
+  min-height: 30rem;
+  border: 0;
+  background: transparent;
+}
+
+.market-feature-zone .market-ring-section-compact .market-ring {
+  width: min(28vw, 360px);
+  --orbit-base-distance: 46px;
+  --orbit-ring-step: 28px;
+}
+
+.market-feature-zone .market-ring-section-compact .market-ring-stage[data-expanded="true"] .market-ring {
+  width: min(35vw, 455px);
+}
+
+.market-feature-zone .market-ring-section-compact .market-ring-merchant {
+  width: 52px;
+}
+
+.market-feature-zone .market-ring-section-compact .market-ring-avatar,
+.market-feature-zone .market-ring-section-compact .market-ring-avatar > :where(img, span) {
+  width: 36px;
+  height: 36px;
+}
+
+.market-feature-zone .market-ring-section-compact .market-ring-merchant > span:nth-child(n+2) {
+  max-width: 52px;
+  font-size: 8px;
+  line-height: 1.1;
+}
+
+.market-feature-zone .market-ring-section-compact .market-ring-merchant > span:nth-child(3) {
+  display: none;
+}
+
+.market-promo-grid {
+  display: contents;
+}
+
+.market-promo-top {
+  grid-column: 2;
+  grid-row: 1;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.8rem;
+  min-width: 0;
+}
+
+.market-promo-card {
+  position: relative;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  min-width: 0;
+  overflow: hidden;
+  min-height: 30rem;
+  padding: 1.25rem;
+  border-radius: 2px;
+  color: var(--retail-ink);
+  background: var(--promo-panel-one);
+  animation: market-promo-arrive 500ms ease both;
+}
+
+.market-promo-panel-2 {
+  background: var(--promo-panel-two);
+}
+
+.market-promo-panel-3 {
+  color: var(--retail-surface);
+  background: var(--promo-panel-three);
+}
+
+.market-promo-copy {
+  position: relative;
+  z-index: 2;
+}
+
+.market-promo-copy span,
+.market-promo-landscape-copy span {
+  font-size: 0.7rem;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+.market-promo-copy h2,
+.market-promo-landscape-copy h2 {
+  display: -webkit-box;
+  overflow: hidden;
+  font-family: var(--font-market-display);
+  font-size: clamp(1.35rem, 2.2vw, 2.35rem);
+  font-weight: 800;
+  line-height: 1;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.market-promo-copy > a,
+.market-promo-landscape-copy > a {
+  display: inline-block;
+  margin-top: 0.75rem;
+  border-bottom: 2px solid currentColor;
+  font-size: 0.78rem;
+  font-weight: 800;
+}
+
+.market-promo-card-image {
+  display: grid;
+  min-height: 0;
+  place-items: center;
+  overflow: hidden;
+}
+
+.market-promo-card-image img {
+  width: 100%;
+  height: 100%;
+  max-height: 21rem;
+  object-fit: contain;
+  transition: transform 300ms ease;
+}
+
+.market-promo-card-image:hover img,
+.market-promo-landscape-image:hover img {
+  transform: scale(1.035);
+}
+
+.market-promo-landscape {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  justify-self: center;
+  display: grid;
+  grid-template-columns: minmax(16rem, 0.8fr) minmax(0, 1.2fr);
+  width: 100vw;
+  min-height: 20rem;
+  overflow: hidden;
+  border-radius: 2px;
+  color: var(--retail-surface);
+  background: var(--retail-ink);
+  animation: market-promo-arrive 500ms ease both;
+}
+
+.market-promo-landscape-copy {
+  align-self: center;
+  padding: clamp(1.5rem, 4vw, 3.5rem);
+}
+
+.market-promo-landscape-copy p {
+  max-width: 36rem;
+  margin-top: 0.8rem;
+  color: color-mix(in oklab, var(--retail-surface) 72%, transparent);
+  font-size: 0.9rem;
+}
+
+.market-promo-landscape-image {
+  display: grid;
+  min-width: 0;
+  place-items: center;
+  overflow: hidden;
+  background: var(--promo-panel-three);
+}
+
+.market-promo-landscape-image img {
+  width: 100%;
+  height: 20rem;
+  object-fit: contain;
+  transition: transform 300ms ease;
+}
+
+.market-feature-zone {
+  --promo-panel-one: oklch(0.91 0.035 145);
+  --promo-panel-two: oklch(0.9 0.025 80);
+  --promo-panel-three: oklch(0.67 0.2 42);
+  display: grid;
+  grid-template-columns: minmax(19rem, 0.72fr) minmax(0, 1.55fr);
+  gap: 0.8rem;
+  align-items: start;
+}
+
+.market-promo-empty {
+  color: var(--retail-ink);
+  border-color: var(--retail-line);
+  background: var(--retail-soft);
+}
+
+@keyframes market-promo-arrive {
+  from { opacity: 0; transform: translateY(5px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.market-retail .market-hero-copy {
+  border: 1px solid var(--retail-line);
+}
+
+.market-retail .glass-card,
+.market-retail .store-card,
+.store-retail .store-listing-card {
+  color: var(--retail-ink);
+  background: var(--retail-surface);
+  border-color: var(--retail-line);
+  box-shadow: none;
+}
+
+.market-retail .store-card:hover,
+.store-retail .store-listing-card:hover {
+  border-color: var(--retail-yellow-strong);
+  box-shadow: 0 8px 20px color-mix(in oklab, var(--retail-ink) 12%, transparent);
+  transform: translateY(-2px);
+}
+
+.store-retail {
+  --cel-bg: oklch(0.15 0.005 90);
+  --cel-bg-2: oklch(0.1 0.003 90);
+  --cel-fg: oklch(0.97 0.003 90);
+  --cel-muted: oklch(0.71 0.01 90);
+  --cel-line: oklch(0.36 0.012 90);
+}
+
+.store-retail .starfield,
+.store-retail .rays,
+.listing-retail .starfield {
+  display: none;
+}
+
+.store-retail-identity {
+  border-bottom: 1px solid var(--cel-line);
+  background: linear-gradient(90deg, color-mix(in oklab, var(--halo-a) 8%, var(--cel-bg)), var(--cel-bg));
+}
+
+.store-retail-grid .store-listing-card {
+  min-width: 0;
+}
+
+.store-retail-grid .store-listing-card > div:last-child {
+  padding: 0;
+}
+
+.store-retail-grid .store-listing-card h3,
+.store-retail-grid .store-listing-card p {
+  color: var(--retail-ink);
+}
+
+.store-retail-grid .store-listing-card span {
+  color: inherit;
+}
+
+.store-product-shelf {
+  color: var(--retail-ink);
+  background: var(--retail-surface);
+}
+
+.store-shelf-heading,
+.store-retail-filters {
+  border-color: var(--retail-line);
+}
+
+.store-retail-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.store-retail-grid .store-listing-card {
+  border: 0;
+  background: var(--retail-surface);
+  box-shadow: none;
+}
+
+.store-retail-grid .store-listing-card:hover {
+  border-color: transparent;
+  box-shadow: none;
+  transform: none;
+}
+
+.store-deal-badge {
+  flex-shrink: 0;
+  border-radius: 2px;
+  padding: 0.28rem 0.45rem;
+  color: var(--retail-surface) !important;
+  background: var(--retail-deal);
+  font-size: 0.7rem;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.listing-retail {
+  color: var(--retail-ink);
+  background: var(--retail-soft);
+}
+
+.listing-retail-layout {
+  padding: clamp(1rem, 2vw, 1.5rem);
+  border: 1px solid var(--retail-line);
+  background: var(--retail-surface);
+}
+
+.listing-retail-information {
+  color: var(--retail-ink);
+}
+
+.listing-buy-box {
+  border-color: var(--retail-line);
+  box-shadow: 0 6px 18px color-mix(in oklab, var(--retail-ink) 10%, transparent);
+}
+
+@media (max-width: 639px) {
+  .market-retail-header > div:first-child,
+  .listing-retail .market-retail-header > div:first-child {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+
+  .market-retail .market-ring-stage {
+    min-height: 29rem;
+  }
+
+  .market-retail .market-orbit-controls {
+    right: 0.5rem;
+  }
+
+  .market-feature-zone .market-ring-section-compact .market-ring-stage {
+    min-height: 22rem;
+  }
+
+  .market-feature-zone .market-ring-section-compact .market-ring {
+    width: min(76vw, 290px);
+    --orbit-base-distance: 38px;
+    --orbit-ring-step: 21px;
+  }
+
+  .market-feature-zone .market-ring-section-compact .market-ring-stage[data-expanded="true"] .market-ring {
+    width: min(88vw, 340px);
+  }
+
+  .market-feature-zone .market-ring-section-compact .market-ring-merchant {
+    width: 46px;
+  }
+
+  .market-feature-zone .market-ring-section-compact .market-ring-avatar,
+  .market-feature-zone .market-ring-section-compact .market-ring-avatar > :where(img, span) {
+    width: 34px;
+    height: 34px;
+  }
+
+  .market-feature-zone .market-ring-section-compact .market-ring-merchant > span:nth-child(n+2) {
+    max-width: 46px;
+  }
+
+  .market-feature-zone {
+    grid-template-columns: minmax(0, 1fr);
+    padding-inline: 0.6rem;
+  }
+
+  .market-promo-grid {
+    display: contents;
+  }
+
+  .market-feature-zone .market-ring-section-compact,
+  .market-promo-top,
+  .market-promo-landscape {
+    grid-column: 1;
+    grid-row: auto;
+  }
+
+  .market-promo-card {
+    min-height: 25rem;
+  }
+
+  .market-promo-landscape {
+    grid-template-columns: minmax(0, 1fr);
+    width: 100vw;
+  }
+
+  .market-promo-landscape-image {
+    order: -1;
+  }
+
+  .market-promo-landscape-image img {
+    height: 15rem;
+  }
+
+  .store-retail-filters {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .store-retail-grid {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
+    gap: 0.9rem 0.7rem;
+    overflow: visible;
+  }
+
+  .store-retail-grid .store-listing-card {
+    border: 1px solid var(--retail-line);
+    border-radius: 4px;
+    padding: 0.55rem;
+  }
+
+  .store-retail-grid .store-listing-card > div:last-child {
+    padding: 0;
+  }
+
+  .store-retail-grid .store-listing-card .store-deal-badge {
+    font-size: 0.62rem;
+  }
+}
+
+@media (min-width: 640px) and (max-width: 1023px) {
+  .market-feature-zone {
+    grid-template-columns: minmax(15rem, 0.7fr) minmax(0, 1.3fr);
+  }
+
+  .market-promo-card {
+    min-height: 26rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .market-promo-card,
+  .market-promo-landscape { animation: none; }
+  .market-promo-card-image img,
+  .market-promo-landscape-image img { transition: none; }
+}
+
+@media (min-width: 640px) and (max-width: 1023px) {
+  .store-retail-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+:root {
+  --radius: 0.375rem;
+  --background: oklch(0.985 0.002 250);
+  --foreground: oklch(0.21 0.025 264);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.21 0.025 264);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.21 0.025 264);
+  --primary: oklch(0.62 0.14 163);
+  --primary-foreground: oklch(0.99 0.005 165);
+  --secondary: oklch(0.965 0.004 250);
+  --secondary-foreground: oklch(0.28 0.025 264);
+  --muted: oklch(0.965 0.004 250);
+  --muted-foreground: oklch(0.53 0.024 257);
+  --accent: oklch(0.955 0.006 250);
+  --accent-foreground: oklch(0.24 0.025 264);
+  --destructive: oklch(0.58 0.2 25);
+  --destructive-foreground: oklch(0.99 0 0);
+  --border: oklch(0.92 0.006 255);
+  --input: oklch(0.9 0.008 255);
+  --ring: oklch(0.62 0.14 163);
+  --surface: oklch(1 0 0);
+  --tier1: oklch(0.6 0.14 163);
+  --tier1-soft: oklch(0.6 0.14 163 / 10%);
+  --tier2: oklch(0.68 0.15 66);
+  --tier2-soft: oklch(0.68 0.15 66 / 12%);
+  --tier3: oklch(0.55 0.03 257);
+  --tier3-soft: oklch(0.55 0.03 257 / 10%);
+  --grid-line: oklch(0.2 0.02 260 / 8%);
+  --chart-1: var(--tier1);
+  --chart-2: var(--tier2);
+  --chart-3: var(--tier3);
+  --chart-4: oklch(0.6 0.12 220);
+  --chart-5: oklch(0.55 0.12 285);
+  --sidebar: oklch(0.99 0.002 250);
+  --sidebar-foreground: oklch(0.21 0.025 264);
+  --sidebar-primary: var(--tier1);
+  --sidebar-primary-foreground: oklch(0.99 0.005 165);
+  --sidebar-accent: oklch(0.955 0.006 250);
+  --sidebar-accent-foreground: oklch(0.24 0.025 264);
+  --sidebar-border: oklch(0.92 0.006 255);
+  --sidebar-ring: var(--tier1);
+  --shadow-glow: 0 0 0 1px oklch(0.6 0.14 163 / 22%), 0 8px 24px -14px oklch(0.6 0.14 163 / 40%);
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  --shop-canvas: oklch(0.985 0 0);
+  --shop-surface: oklch(1 0 0);
+  --shop-green: oklch(0.16 0 0);
+  --shop-coral: oklch(0.86 0.18 94);
+  --shop-ink: oklch(0.16 0 0);
+  --shop-muted: oklch(0.48 0 0);
+  --shop-line: oklch(0.89 0 0);
+  --shop-soft: oklch(0.96 0.045 96);
+  --shop-on-green: oklch(1 0 0);
+  --shop-on-coral: oklch(0.16 0 0);
+  --admin-sidebar: oklch(0.15 0.035 205);
+  --admin-sidebar-foreground: oklch(0.97 0.006 190);
+  --admin-sidebar-muted: oklch(0.73 0.025 205);
+  --admin-sidebar-line: oklch(0.34 0.045 198);
+  --admin-sidebar-active: oklch(0.36 0.085 185);
+  --admin-sidebar-hover: oklch(0.23 0.045 198);
+  --admin-sidebar-brand: oklch(0.78 0.14 83);
+  --admin-overlay: oklch(0.08 0.02 210 / 62%);
+  --admin-icon: oklch(0.94 0.035 180);
+  --admin-icon-foreground: oklch(0.35 0.08 185);
+  --admin-selected: oklch(0.93 0.045 184);
+  --admin-selected-foreground: oklch(0.31 0.075 187);
+  --admin-ready: oklch(0.93 0.055 230);
+  --admin-ready-foreground: oklch(0.48 0.14 245);
+  --admin-preview-foreground: oklch(0.98 0.005 190);
+  --admin-preview-muted: oklch(0.79 0.025 190);
+  --admin-preview-line: oklch(0.93 0.025 190 / 22%);
+  --admin-preview-glass: oklch(0.98 0.01 190 / 10%);
+}
+
+.dark {
+  color-scheme: dark;
+  --background: oklch(0.17 0.017 264);
+  --foreground: oklch(0.95 0.005 250);
+  --card: oklch(0.205 0.018 264);
+  --card-foreground: oklch(0.95 0.005 250);
+  --popover: oklch(0.205 0.018 264);
+  --popover-foreground: oklch(0.95 0.005 250);
+  --primary: oklch(0.72 0.15 163);
+  --primary-foreground: oklch(0.18 0.03 165);
+  --secondary: oklch(0.25 0.018 264);
+  --secondary-foreground: oklch(0.93 0.005 250);
+  --muted: oklch(0.25 0.018 264);
+  --muted-foreground: oklch(0.68 0.018 257);
+  --accent: oklch(0.27 0.02 264);
+  --accent-foreground: oklch(0.95 0.005 250);
+  --destructive: oklch(0.62 0.19 25);
+  --destructive-foreground: oklch(0.98 0 0);
+  --border: oklch(0.3 0.018 260);
+  --input: oklch(0.33 0.02 260);
+  --ring: oklch(0.72 0.15 163);
+  --surface: oklch(0.205 0.018 264);
+  --tier1: oklch(0.74 0.15 163);
+  --tier1-soft: oklch(0.74 0.15 163 / 16%);
+  --tier2: oklch(0.78 0.15 71);
+  --tier2-soft: oklch(0.78 0.15 71 / 16%);
+  --tier3: oklch(0.68 0.03 257);
+  --tier3-soft: oklch(0.68 0.03 257 / 14%);
+  --grid-line: oklch(0.95 0.01 260 / 10%);
+  --chart-1: var(--tier1);
+  --chart-2: var(--tier2);
+  --chart-3: var(--tier3);
+  --chart-4: oklch(0.7 0.12 220);
+  --chart-5: oklch(0.68 0.13 285);
+  --sidebar: oklch(0.19 0.018 264);
+  --sidebar-foreground: oklch(0.93 0.005 250);
+  --sidebar-primary: var(--tier1);
+  --sidebar-primary-foreground: oklch(0.18 0.03 165);
+  --sidebar-accent: oklch(0.26 0.02 264);
+  --sidebar-accent-foreground: oklch(0.95 0.005 250);
+  --sidebar-border: oklch(0.3 0.018 260);
+  --sidebar-ring: var(--tier1);
+  --shadow-glow: 0 0 0 1px oklch(0.74 0.15 163 / 28%), 0 8px 24px -14px oklch(0.74 0.15 163 / 55%);
+}
+
+.admin-shell {
+  --radius: 0.125rem;
+  --background: oklch(0.975 0.006 225);
+  --card: oklch(0.995 0.002 225);
+  --border: oklch(0.9 0.012 225);
+  --input: oklch(0.87 0.018 225);
+  --primary: oklch(0.38 0.09 184);
+  --primary-foreground: oklch(0.99 0.002 180);
+  --muted: oklch(0.955 0.009 225);
+  --muted-foreground: oklch(0.52 0.035 225);
+  --accent: oklch(0.945 0.025 188);
+  --accent-foreground: oklch(0.27 0.055 194);
+  font-family: "DM Sans", var(--font-sans);
+}
+
+.admin-sidebar {
+  width: min(82vw, 230px);
+  color: var(--admin-sidebar-foreground);
+  background:
+    linear-gradient(180deg, color-mix(in oklab, var(--admin-sidebar) 96%, transparent), var(--admin-sidebar)),
+    var(--admin-sidebar);
+  box-shadow: inset -1px 0 var(--admin-sidebar-line);
+}
+
+.admin-mark {
+  color: var(--admin-sidebar);
+  background: linear-gradient(135deg, var(--admin-sidebar-brand), color-mix(in oklab, var(--admin-sidebar-brand) 55%, var(--admin-sidebar-foreground)));
+  clip-path: polygon(0 0, 44% 0, 44% 35%, 77% 0, 100% 0, 60% 46%, 100% 100%, 72% 100%, 44% 63%, 44% 100%, 0 100%);
+}
+
+.admin-topbar {
+  border-bottom: 1px solid var(--border);
+  background: color-mix(in oklab, var(--background) 92%, transparent);
+  backdrop-filter: blur(12px);
+}
+
+.admin-dashboard {
+  background:
+    linear-gradient(135deg, color-mix(in oklab, var(--admin-icon) 24%, transparent), transparent 36%),
+    var(--background);
+}
+
+.admin-panel {
+  border: 1px solid var(--border);
+  border-radius: 2px;
+  background: var(--card);
+}
+
+.admin-preview {
+  background:
+    radial-gradient(circle at 78% 20%, color-mix(in oklab, var(--admin-sidebar-brand) 48%, transparent), transparent 34%),
+    linear-gradient(145deg, var(--admin-sidebar), color-mix(in oklab, var(--admin-sidebar-active) 68%, var(--admin-sidebar)));
+}
+
+@media (max-width: 1279px) {
+  .admin-dashboard > div:last-child > aside:first-child {
+    order: 1;
+  }
+  .admin-dashboard > div:last-child > section {
+    order: 3;
+  }
+  .admin-dashboard > div:last-child > aside:last-child {
+    order: 2;
+  }
+}
+
+@media (min-width: 640px) and (max-width: 1279px) {
+  .admin-dashboard > div:last-child {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .admin-dashboard > div:last-child > section {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 639px) {
+  .admin-dashboard > div:last-child > section {
+    order: 1;
+  }
+  .admin-dashboard > div:last-child > aside:first-child {
+    order: 2;
+  }
+  .admin-dashboard > div:last-child > aside:last-child {
+    order: 3;
+  }
+}
+
+:root { color-scheme: light; }
+
+@layer base {
+  * {
+    border-color: var(--color-border);
+  }
+
+  html,
+  body {
+    /* Allow normal scrolling; only stop pull-to-refresh chaining */
+    overscroll-behavior-y: contain;
+  }
+
+
+  body {
+    background-color: var(--color-background);
+    color: var(--color-foreground);
+  }
+}
+
+.shop-hero-shade {
+  background: linear-gradient(90deg, color-mix(in oklab, var(--shop-green) 92%, transparent) 0%, color-mix(in oklab, var(--shop-green) 62%, transparent) 38%, transparent 72%);
+}
+
+@media (max-width: 639px) {
+  .shop-hero-shade {
+    background: linear-gradient(90deg, color-mix(in oklab, var(--shop-green) 88%, transparent) 0%, color-mix(in oklab, var(--shop-green) 58%, transparent) 72%, transparent 100%);
+  }
+}
+
+@layer base {
+  body {
+    font-family: var(--font-sans);
+    font-feature-settings: "cv02", "cv03", "cv04", "tnum";
+    -webkit-font-smoothing: antialiased;
+  }
+  h1, h2, h3 { letter-spacing: -0.02em; }
+}
+
+@utility panel {
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+}
+
+@utility tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+@utility input-line {
+  width: 100%;
+  background-color: transparent;
+  border: 1px solid var(--border);
+  padding: 0.5rem 0.75rem;
+  font-size: 0.8125rem;
+  color: inherit;
+  outline: none;
+  &:focus { border-color: var(--ring, var(--border)); }
+}
+
+@utility pulse-dot {
+  position: relative;
+  &::after {
+    content: "";
+    position: absolute;
+    inset: -4px;
+    border-radius: 9999px;
+    background: currentColor;
+    opacity: 0.35;
+    animation: oasis-ping 1.8s cubic-bezier(0, 0, 0.2, 1) infinite;
+  }
+}
+
+@keyframes oasis-ping {
+  0% { transform: scale(0.6); opacity: 0.5; }
+  80%, 100% { transform: scale(1.6); opacity: 0; }
+}
+
+@keyframes oasis-row-in {
+  from { opacity: 0; transform: translateY(-6px); }
+  to { opacity: 1; transform: none; }
+}
+
+@utility row-in {
+  animation: oasis-row-in 0.35s ease-out both;
+}
+
+/* ── Futuristic engine HUD (always deep-blue, both themes) ───────── */
+:root {
+  --flux-bg-a: oklch(0.22 0.06 258);
+  --flux-bg-b: oklch(0.13 0.05 262);
+  --flux-bg-c: oklch(0.28 0.09 240);
+  --flux: oklch(0.78 0.15 235);
+  --flux-2: oklch(0.72 0.14 205);
+  --flux-dim: oklch(0.55 0.09 245);
+  --flux-fg: oklch(0.96 0.02 240);
+  --flux-muted: oklch(0.72 0.05 245);
+  --flux-line: oklch(0.72 0.14 235 / 22%);
+}
+
+@utility flux {
+  position: relative;
+  border: 1px solid var(--flux-line);
+  color: var(--flux-fg);
+  background:
+    radial-gradient(120% 140% at 12% 0%, var(--flux-bg-c) 0%, transparent 55%),
+    radial-gradient(100% 120% at 100% 100%, oklch(0.4 0.13 220 / 45%) 0%, transparent 60%),
+    linear-gradient(150deg, var(--flux-bg-a), var(--flux-bg-b));
+  box-shadow: inset 0 0 60px oklch(0.5 0.15 235 / 12%);
+}
+
+@utility flux-grid {
+  background-image:
+    linear-gradient(to right, oklch(0.8 0.12 235 / 7%) 1px, transparent 1px),
+    linear-gradient(to bottom, oklch(0.8 0.12 235 / 7%) 1px, transparent 1px);
+  background-size: 44px 44px;
+  mask-image: radial-gradient(120% 100% at 50% 0%, #000 30%, transparent 100%);
+}
+
+@utility flux-scan {
+  background: linear-gradient(
+    to bottom,
+    transparent 0%,
+    oklch(0.85 0.13 230 / 9%) 48%,
+    transparent 55%
+  );
+  background-size: 100% 220%;
+  animation: flux-scan 7s linear infinite;
+}
+
+@keyframes flux-scan {
+  from { background-position: 0 -120%; }
+  to { background-position: 0 220%; }
+}
+
+@utility flux-node {
+  position: relative;
+  padding: 0.875rem 1rem 1rem;
+  border: 1px solid var(--flux-line);
+  background: linear-gradient(160deg, oklch(0.32 0.07 245 / 55%), oklch(0.18 0.05 258 / 65%));
+  backdrop-filter: blur(2px);
+  transition: box-shadow 0.3s ease, border-color 0.3s ease;
+}
+
+@utility flux-node-on {
+  border-color: oklch(0.78 0.15 235 / 55%);
+  box-shadow:
+    0 0 0 1px oklch(0.78 0.15 235 / 18%),
+    0 12px 40px -18px oklch(0.7 0.18 235 / 80%),
+    inset 0 1px 0 oklch(0.9 0.08 230 / 25%);
+}
+
+@utility flux-node-off {
+  opacity: 0.72;
+}
+
+@utility flux-chip {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.3rem 0.5rem;
+  font-size: 11px;
+  color: var(--flux-fg);
+  border: 1px solid var(--flux-line);
+  background: oklch(0.6 0.14 235 / 12%);
+}
+
+.flux-rail {
+  stroke: var(--flux-line);
+  stroke-width: 0.4;
+  vector-effect: non-scaling-stroke;
+}
+
+.flux-rail-thin {
+  stroke: oklch(0.7 0.12 235 / 12%);
+  stroke-width: 0.3;
+  stroke-dasharray: 3 5;
+  vector-effect: non-scaling-stroke;
+}
+
+.flux-rail-flow {
+  stroke: var(--flux);
+  stroke-width: 1.2;
+  stroke-dasharray: 4 26;
+  vector-effect: non-scaling-stroke;
+  filter: drop-shadow(0 0 3px oklch(0.78 0.15 235 / 80%));
+  animation: flux-flow 3.2s linear infinite;
+}
+
+@keyframes flux-flow {
+  from { stroke-dashoffset: 120; }
+  to { stroke-dashoffset: 0; }
+}
+
+.flux-ring { fill: none; stroke: oklch(0.75 0.12 235 / 30%); stroke-width: 1; }
+
+.flux-ring-dash {
+  fill: none;
+  stroke: var(--flux);
+  stroke-width: 1;
+  stroke-dasharray: 10 8;
+  opacity: 0.75;
+  transform-origin: 60px 60px;
+  animation: flux-spin 9s linear infinite;
+}
+
+@keyframes flux-spin {
+  to { transform: rotate(360deg); }
+}
+
+.flux-tick { stroke: oklch(0.8 0.1 235 / 45%); stroke-width: 1; }
+
+.flux-core {
+  fill: oklch(0.7 0.15 235 / 25%);
+  stroke: var(--flux);
+  stroke-width: 1;
+  transition: r 0.4s ease;
+}
+
+.flux-core-live {
+  filter: drop-shadow(0 0 10px oklch(0.78 0.16 235 / 90%));
+  animation: flux-breathe 2.6s ease-in-out infinite;
+}
+
+@keyframes flux-breathe {
+  0%, 100% { opacity: 0.75; }
+  50% { opacity: 1; }
+}
+
+.flux-core-label {
+  fill: var(--flux-fg);
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.16em;
+}
+
+/* ── Marketplace: celestial storefronts ───────────────────────────── */
+:root {
+  --cel-bg: oklch(0.13 0.035 275);
+  --cel-bg-2: oklch(0.09 0.03 285);
+  --cel-fg: oklch(0.97 0.01 280);
+  --cel-muted: oklch(0.74 0.03 280);
+  --cel-line: oklch(0.8 0.1 285 / 18%);
+  --halo-a: oklch(0.85 0.16 200);
+  --halo-b: oklch(0.82 0.18 300);
+  --halo-c: oklch(0.95 0.12 95);
+  --orbit-bg: oklch(0.14 0.008 150);
+  --orbit-surface: oklch(0.24 0.012 145);
+  --orbit-accent: oklch(0.9 0.2 125);
+  --orbit-fg: oklch(0.97 0.006 110);
+  --orbit-muted: oklch(0.72 0.018 140);
+  --orbit-line: oklch(0.9 0.2 125 / 24%);
+  --orbit-glass: oklch(0.24 0.012 145 / 38%);
+  --font-market-display: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
+  --font-market-body: "DM Sans", ui-sans-serif, system-ui, sans-serif;
+}
+
+[data-accent="solar"] {
+  --halo-a: oklch(0.9 0.16 85);
+  --halo-b: oklch(0.82 0.19 45);
+  --halo-c: oklch(0.96 0.1 110);
+}
+
+[data-accent="nebula"] {
+  --halo-a: oklch(0.82 0.19 320);
+  --halo-b: oklch(0.75 0.2 280);
+  --halo-c: oklch(0.9 0.14 210);
+}
+
+[data-accent="void"] {
+  --halo-a: oklch(0.88 0.05 260);
+  --halo-b: oklch(0.7 0.06 250);
+  --halo-c: oklch(0.98 0.02 260);
+}
+
+/* Seller chose a light background for their store page. */
+[data-cel="light"] {
+  --cel-bg: oklch(0.985 0.004 280);
+  --cel-bg-2: oklch(0.945 0.008 280);
+  --cel-fg: oklch(0.24 0.03 280);
+  --cel-muted: oklch(0.48 0.02 280);
+  --cel-line: oklch(0.35 0.04 285 / 24%);
+}
+
+[data-cel="light"].celestial,
+[data-cel="light"] .celestial {
+  background:
+    radial-gradient(90% 70% at 50% -10%, color-mix(in oklab, var(--halo-a) 20%, transparent) 0%, transparent 60%),
+    radial-gradient(70% 60% at 10% 100%, color-mix(in oklab, var(--halo-b) 16%, transparent) 0%, transparent 65%),
+    linear-gradient(180deg, var(--cel-bg), var(--cel-bg-2));
+}
+
+[data-cel="light"] .starfield {
+  display: none;
+}
+
+[data-cel="light"] .rays {
+  opacity: 0.28;
+}
+
+@utility celestial {
+  color: var(--cel-fg);
+
+  background:
+    radial-gradient(90% 70% at 50% -10%, oklch(0.45 0.16 285 / 55%) 0%, transparent 60%),
+    radial-gradient(70% 60% at 10% 100%, oklch(0.4 0.14 210 / 40%) 0%, transparent 65%),
+    linear-gradient(180deg, var(--cel-bg), var(--cel-bg-2));
+}
+
+.market-home {
+  --cel-bg: var(--orbit-bg);
+  --cel-bg-2: oklch(0.09 0.006 150);
+  --cel-fg: var(--orbit-fg);
+  --cel-muted: var(--orbit-muted);
+  --cel-line: var(--orbit-line);
+  --halo-a: var(--orbit-accent);
+  --halo-b: oklch(0.83 0.12 155);
+  --halo-c: var(--orbit-fg);
+  background:
+    radial-gradient(70% 60% at 50% 25%, color-mix(in oklab, var(--orbit-surface) 45%, transparent) 0%, transparent 72%),
+    linear-gradient(180deg, var(--orbit-bg), var(--cel-bg-2));
+}
+
+@utility starfield {
+  background-image:
+    radial-gradient(1px 1px at 20% 30%, oklch(1 0 0 / 70%) 50%, transparent 51%),
+    radial-gradient(1px 1px at 70% 20%, oklch(1 0 0 / 55%) 50%, transparent 51%),
+    radial-gradient(1.5px 1.5px at 40% 70%, oklch(1 0 0 / 60%) 50%, transparent 51%),
+    radial-gradient(1px 1px at 85% 65%, oklch(1 0 0 / 50%) 50%, transparent 51%),
+    radial-gradient(1px 1px at 55% 45%, oklch(1 0 0 / 40%) 50%, transparent 51%);
+  background-size: 340px 340px, 420px 420px, 260px 260px, 520px 520px, 300px 300px;
+  animation: cel-drift 90s linear infinite;
+}
+
+@keyframes cel-drift {
+  to { background-position: 340px 200px, -420px 260px, 260px -180px, -520px -300px, 300px 300px; }
+}
+
+/* Rotating ring-light around a profile picture */
+@utility halo {
+  position: relative;
+  border-radius: 9999px;
+  isolation: isolate;
+  &::before {
+    content: "";
+    position: absolute;
+    inset: -14%;
+    border-radius: 9999px;
+    background: conic-gradient(
+      from 0deg,
+      transparent 0deg,
+      var(--halo-a) 60deg,
+      var(--halo-c) 130deg,
+      var(--halo-b) 220deg,
+      transparent 320deg
+    );
+    filter: blur(6px);
+    animation: halo-spin 6s linear infinite;
+    z-index: -2;
+  }
+  &::after {
+    content: "";
+    position: absolute;
+    inset: -4%;
+    border-radius: 9999px;
+    box-shadow:
+      0 0 0 1px oklch(1 0 0 / 25%),
+      0 0 34px -4px var(--halo-a),
+      0 0 70px -10px var(--halo-b);
+    z-index: -1;
+  }
+}
+
+@utility halo-slow {
+  &::before { animation-duration: 14s; }
+}
+
+@keyframes halo-spin {
+  to { transform: rotate(360deg); }
+}
+
+@utility halo-pulse {
+  animation: halo-pulse 3.4s ease-in-out infinite;
+}
+
+@keyframes halo-pulse {
+  0%, 100% { opacity: 0.55; transform: scale(1); }
+  50% { opacity: 1; transform: scale(1.06); }
+}
+
+/* Light rays behind the store hero */
+@utility rays {
+  background: conic-gradient(
+    from 180deg at 50% 0%,
+    transparent 0deg,
+    oklch(1 0 0 / 10%) 12deg,
+    transparent 24deg,
+    oklch(1 0 0 / 7%) 40deg,
+    transparent 58deg,
+    oklch(1 0 0 / 12%) 76deg,
+    transparent 96deg,
+    oklch(1 0 0 / 6%) 120deg,
+    transparent 150deg,
+    oklch(1 0 0 / 10%) 190deg,
+    transparent 220deg
+  );
+  mask-image: radial-gradient(70% 90% at 50% 0%, #000 10%, transparent 85%);
+  animation: rays-sway 18s ease-in-out infinite alternate;
+}
+
+@keyframes rays-sway {
+  from { transform: rotate(-4deg) scale(1.1); opacity: 0.7; }
+  to { transform: rotate(4deg) scale(1.25); opacity: 1; }
+}
+
+/* Ascension transition when entering a store */
+@utility ascend-veil {
+  animation: ascend-veil 900ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes ascend-veil {
+  0% { opacity: 0; transform: scale(0.2); }
+  40% { opacity: 1; }
+  100% { opacity: 0; transform: scale(6); }
+}
+
+@utility gate-in {
+  animation: gate-in 1100ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes gate-in {
+  0% { opacity: 0; transform: translateY(26px) scale(0.965); filter: blur(14px); }
+  100% { opacity: 1; transform: none; filter: blur(0); }
+}
+
+@utility rise-in {
+  animation: rise-in 800ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes rise-in {
+  from { opacity: 0; transform: translateY(20px); }
+  to { opacity: 1; transform: none; }
+}
+
+@utility glass-card {
+  border: 1px solid var(--cel-line);
+  background: linear-gradient(160deg, oklch(0.99 0.02 280 / 10%), oklch(0.6 0.06 280 / 5%));
+  backdrop-filter: blur(10px);
+  transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.4s ease, border-color 0.4s ease;
+  &:hover {
+    transform: translateY(-6px);
+    border-color: oklch(0.9 0.12 285 / 45%);
+    box-shadow: 0 24px 60px -28px var(--halo-b), inset 0 1px 0 oklch(1 0 0 / 18%);
+  }
+}
+
+/* ── Marketplace card styles (user-selectable) ────────────────────── */
+
+/* 01 HOLO — floating holographic pod with scanline sweep */
+@utility card-holo {
+  border: 1px solid var(--cel-line);
+  background: linear-gradient(160deg, oklch(0.99 0.02 280 / 10%), oklch(0.6 0.06 280 / 5%));
+  backdrop-filter: blur(10px);
+  transition: transform 0.45s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.45s ease, border-color 0.45s ease;
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, transparent 0%, var(--halo-a) 50%, transparent 100%);
+    opacity: 0;
+    mix-blend-mode: screen;
+    transform: translateY(-100%);
+    pointer-events: none;
+  }
+  &:hover {
+    transform: translateY(-6px);
+    border-color: oklch(0.9 0.12 285 / 45%);
+    box-shadow: 0 24px 60px -28px var(--halo-b), inset 0 1px 0 oklch(1 0 0 / 18%);
+  }
+  &:hover::before {
+    opacity: 0.14;
+    animation: scan-sweep 1.6s linear infinite;
+  }
+}
+
+@keyframes scan-sweep {
+  from { transform: translateY(-100%); }
+  to { transform: translateY(100%); }
+}
+
+/* 02 ORBIT — circular hub, avatar centred inside an orbital ring */
+@utility card-orbit {
+  border: 1px solid var(--cel-line);
+  border-radius: 28px;
+  background: radial-gradient(120% 90% at 50% 0%, oklch(0.99 0.02 280 / 14%), transparent 70%),
+    linear-gradient(180deg, oklch(0.6 0.06 280 / 8%), transparent);
+  backdrop-filter: blur(12px);
+  transition: transform 0.45s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.45s ease, border-color 0.45s ease;
+  &::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 18px;
+    width: 190px;
+    height: 190px;
+    margin-left: -95px;
+    border: 1px dashed oklch(0.9 0.1 285 / 30%);
+    border-radius: 999px;
+    animation: halo-spin 22s linear infinite;
+    pointer-events: none;
+  }
+  &:hover {
+    transform: translateY(-6px) scale(1.01);
+    border-color: var(--halo-a);
+    box-shadow: 0 0 0 1px oklch(1 0 0 / 8%), 0 30px 70px -34px var(--halo-a);
+  }
+}
+
+/* 03 MONOLITH — tall, sharp slab with an edge-light spine */
+@utility card-monolith {
+  border: 1px solid oklch(1 0 0 / 14%);
+  border-left: 2px solid var(--halo-a);
+  background: linear-gradient(120deg, oklch(0.12 0.03 285 / 75%), oklch(0.1 0.02 285 / 45%));
+  backdrop-filter: blur(6px);
+  transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.4s ease, border-color 0.4s ease;
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: repeating-linear-gradient(90deg, oklch(1 0 0 / 4%) 0 1px, transparent 1px 26px);
+    pointer-events: none;
+  }
+  &:hover {
+    transform: translateX(4px);
+    box-shadow: -6px 0 40px -18px var(--halo-a), 0 26px 60px -34px var(--halo-b);
+  }
+}
+
+/* 04 SHARD — clipped angular data-shard */
+@utility card-shard {
+  border: 1px solid oklch(1 0 0 / 16%);
+  clip-path: polygon(0 0, calc(100% - 26px) 0, 100% 26px, 100% 100%, 26px 100%, 0 calc(100% - 26px));
+  background: linear-gradient(150deg, var(--halo-b) -60%, oklch(0.11 0.03 285 / 82%) 45%);
+  transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1), filter 0.4s ease;
+  &:hover {
+    transform: translateY(-5px);
+    filter: brightness(1.15) saturate(1.15);
+  }
+}
+
+/* 05 PRISM — faceted glass with a refracting edge sheen */
+@utility card-prism {
+  border: 1px solid oklch(1 0 0 / 16%);
+  border-radius: 4px;
+  background:
+    linear-gradient(135deg, oklch(1 0 0 / 10%) 0%, transparent 38%),
+    linear-gradient(315deg, var(--halo-b) -40%, oklch(0.11 0.03 285 / 80%) 55%);
+  backdrop-filter: blur(8px);
+  transition: transform 0.45s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.45s ease;
+  &::before {
+    content: "";
+    position: absolute;
+    inset: -40% -10%;
+    background: linear-gradient(
+      70deg,
+      transparent 42%,
+      oklch(1 0 0 / 28%) 50%,
+      var(--halo-a) 54%,
+      transparent 62%
+    );
+    opacity: 0;
+    mix-blend-mode: screen;
+    transform: translateX(-40%);
+    transition: opacity 0.4s ease;
+    pointer-events: none;
+  }
+  &:hover {
+    transform: translateY(-5px) rotate(-0.35deg);
+    box-shadow: 0 28px 70px -32px var(--halo-a);
+  }
+  &:hover::before {
+    opacity: 0.55;
+    animation: prism-sheen 2.2s ease-in-out infinite;
+  }
+}
+
+@keyframes prism-sheen {
+  from { transform: translateX(-45%); }
+  to { transform: translateX(45%); }
+}
+
+/* 06 CIRCUIT — etched board traces with a live corner node */
+@utility card-circuit {
+  border: 1px solid oklch(1 0 0 / 14%);
+  border-radius: 2px;
+  background:
+    linear-gradient(180deg, oklch(0.12 0.03 285 / 78%), oklch(0.1 0.02 285 / 55%));
+  transition: border-color 0.4s ease, box-shadow 0.4s ease, transform 0.4s ease;
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background:
+      repeating-linear-gradient(0deg, oklch(1 0 0 / 5%) 0 1px, transparent 1px 34px),
+      repeating-linear-gradient(90deg, oklch(1 0 0 / 5%) 0 1px, transparent 1px 34px);
+    pointer-events: none;
+  }
+  &::after {
+    content: "";
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    width: 8px;
+    height: 8px;
+    border-radius: 999px;
+    background: var(--halo-a);
+    box-shadow: 0 0 14px 2px var(--halo-a);
+    animation: node-pulse 2.4s ease-in-out infinite;
+    pointer-events: none;
+  }
+  &:hover {
+    transform: translateY(-3px);
+    border-color: var(--halo-a);
+    box-shadow: inset 0 0 0 1px oklch(1 0 0 / 6%), 0 22px 60px -34px var(--halo-a);
+  }
+}
+
+@keyframes node-pulse {
+  0%, 100% { opacity: 0.45; transform: scale(0.85); }
+  50% { opacity: 1; transform: scale(1.15); }
+}
+
+/* 07 VEIL — soft nebula bloom, rounded and weightless */
+@utility card-veil {
+  border: 1px solid oklch(1 0 0 / 10%);
+  border-radius: 26px;
+  background:
+    radial-gradient(90% 70% at 20% 0%, var(--halo-a) -70%, transparent 60%),
+    radial-gradient(90% 70% at 90% 100%, var(--halo-b) -60%, transparent 62%),
+    oklch(0.12 0.03 285 / 55%);
+  backdrop-filter: blur(16px);
+  transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.5s ease;
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: radial-gradient(60% 60% at 50% 120%, var(--halo-b) -40%, transparent 70%);
+    opacity: 0.5;
+    animation: veil-drift 9s ease-in-out infinite alternate;
+    pointer-events: none;
+  }
+  &:hover {
+    transform: translateY(-8px);
+    box-shadow: 0 40px 90px -40px var(--halo-b);
+  }
+}
+
+@keyframes veil-drift {
+  from { transform: translate3d(-3%, 2%, 0) scale(1); }
+  to { transform: translate3d(3%, -2%, 0) scale(1.08); }
+}
+
+/* 08 TERMINAL — CRT console readout */
+@utility card-terminal {
+  border: 1px solid oklch(0.9 0.1 285 / 35%);
+  border-radius: 0;
+  background: oklch(0.08 0.02 285 / 88%);
+  font-feature-settings: "tnum";
+  transition: box-shadow 0.35s ease, border-color 0.35s ease;
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: repeating-linear-gradient(180deg, oklch(1 0 0 / 6%) 0 1px, transparent 1px 3px);
+    opacity: 0.4;
+    pointer-events: none;
+  }
+  &:hover {
+    border-color: var(--halo-a);
+    box-shadow: inset 0 0 40px -12px var(--halo-a), 0 0 30px -14px var(--halo-a);
+  }
+}
+
+@utility caret-blink {
+  animation: caret-blink 1.1s steps(1, end) infinite;
+}
+
+@keyframes caret-blink {
+  0%, 49% { opacity: 1; }
+  50%, 100% { opacity: 0; }
+}
+
+@utility beam-line {
+  background: linear-gradient(90deg, transparent, var(--halo-a), transparent);
+  opacity: 0.7;
+}
+
+/* Continuous ecommerce deal ticker */
+.marquee {
+  overflow: hidden;
+  mask-image: linear-gradient(to right, transparent, #000 5%, #000 95%, transparent);
+}
+.marquee-track {
+  display: flex;
+  width: max-content;
+  animation: marquee-slide 60s linear infinite;
+}
+.marquee:hover .marquee-track,
+.marquee:focus-within .marquee-track {
+  animation-play-state: paused;
+}
+@keyframes marquee-slide {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(-50%, 0, 0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .marquee { overflow-x: auto; }
+  .marquee-track { animation: none; }
+}
+
+/* Seller-selected typography applies to the profile, listings and detail sheet. */
+[data-store-font="modern"] { --store-font: "Inter", ui-sans-serif, system-ui, sans-serif; }
+[data-store-font="editorial"] { --store-font: Georgia, "Times New Roman", serif; }
+[data-store-font="rounded"] { --store-font: ui-rounded, "Arial Rounded MT Bold", system-ui, sans-serif; }
+[data-store-font="mono"] { --store-font: "JetBrains Mono", ui-monospace, monospace; }
+.celestial[data-store-font], .store-font-sample[data-store-font] { font-family: var(--store-font); }
+.celestial[data-store-font] .font-mono { font-family: var(--store-font); }
+
+.listing-detail-backdrop { background: color-mix(in oklab, var(--cel-bg) 82%, transparent); }
+.listing-detail-panel { background: color-mix(in oklab, var(--cel-bg-2) 94%, transparent); }
+.profile-note {
+  border: 1px solid var(--cel-line);
+  background: color-mix(in oklab, var(--cel-bg-2) 78%, transparent);
+  padding: 0.4rem 0.65rem;
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--cel-muted);
+}
+
+/* Interactive marketplace category orbits. */
+.market-ring-section { font-family: var(--font-market-body); }
+.market-ring-stage { min-height: 580px; }
+.market-ring {
+  position: relative;
+  width: min(68vw, 520px);
+  aspect-ratio: 1;
+  transform: scale(var(--ring-zoom, 1));
+  transition: width 500ms cubic-bezier(.22, 1, .36, 1);
+}
+.market-ring-stage[data-expanded="true"] .market-ring { width: min(76vw, 640px); }
+.market-category-axis {
+  position: absolute;
+  inset: calc(30% - var(--axis-index) * 9%);
+  border: 1px solid var(--orbit-line);
+  border-radius: 50%;
+  box-shadow:
+    inset 0 0 38px color-mix(in oklab, var(--orbit-accent) 4%, transparent),
+    0 0 28px color-mix(in oklab, var(--orbit-accent) 3%, transparent);
+}
+.market-axis-label {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  padding: 0.2rem 0.45rem;
+  transform: translate(-50%, -50%);
+  background: var(--orbit-bg);
+  color: var(--orbit-muted);
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.market-ring-core {
+  position: absolute;
+  z-index: 3;
+  left: 50%;
+  top: 50%;
+  width: 120px;
+  height: 120px;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  border: 1px solid var(--orbit-line);
+  border-radius: 50%;
+  background: var(--orbit-glass);
+  backdrop-filter: blur(24px) saturate(135%);
+  box-shadow: 0 0 70px color-mix(in oklab, var(--orbit-accent) 16%, transparent);
+}
+.market-ring-node {
+  position: absolute;
+  z-index: 4;
+  left: 50%;
+  top: 50%;
+  animation: market-orbit var(--ring-speed) linear infinite;
+  animation-delay: var(--ring-delay);
+}
+.market-ring-merchant {
+  width: 76px;
+  transform: translate(-50%, -50%);
+  color: var(--orbit-fg);
+  filter: drop-shadow(0 10px 10px color-mix(in oklab, var(--orbit-bg) 78%, transparent));
+  transition: transform 180ms ease, filter 180ms ease;
+}
+.market-ring-merchant:hover,
+.market-ring-merchant:focus-visible {
+  transform: translate(-50%, -50%) scale(1.08);
+  filter: drop-shadow(0 14px 16px color-mix(in oklab, var(--orbit-accent) 24%, transparent));
+  outline: none;
+}
+.market-ring-avatar {
+  box-shadow:
+    0 12px 18px color-mix(in oklab, var(--orbit-bg) 80%, transparent),
+    0 0 16px color-mix(in oklab, var(--orbit-accent) 18%, transparent);
+}
+.market-control-line { width: 1px; height: 64px; background: var(--orbit-line); }
+.market-control-label {
+  color: var(--orbit-muted);
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  writing-mode: vertical-rl;
+}
+@keyframes market-orbit {
+  from { transform: rotate(var(--ring-angle)) translateX(calc(var(--orbit-base-distance, 96px) + var(--ring-index) * var(--orbit-ring-step, 62px))) rotate(calc(0deg - var(--ring-angle))); }
+  to { transform: rotate(calc(var(--ring-angle) + 360deg)) translateX(calc(var(--orbit-base-distance, 96px) + var(--ring-index) * var(--orbit-ring-step, 62px))) rotate(calc(-360deg - var(--ring-angle))); }
+}
+@media (max-width: 640px) {
+  .market-ring-stage { min-height: 390px; }
+  .market-ring { width: min(78vw, 360px); }
+  .market-ring-stage[data-expanded="true"] .market-ring { width: min(90vw, 420px); }
+  .market-ring-core { width: 88px; height: 88px; }
+  .market-ring-merchant { width: 56px; }
+  .market-ring-merchant > span:nth-child(n+2) { max-width: 56px; }
+  .market-orbit-controls { right: 0.25rem; top: 18%; }
+  .market-axis-label { font-size: 7px; }
+  @keyframes market-orbit {
+    from { transform: rotate(var(--ring-angle)) translateX(calc(var(--orbit-base-distance, 54px) + var(--ring-index) * var(--orbit-ring-step, 34px))) rotate(calc(0deg - var(--ring-angle))); }
+    to { transform: rotate(calc(var(--ring-angle) + 360deg)) translateX(calc(var(--orbit-base-distance, 54px) + var(--ring-index) * var(--orbit-ring-step, 34px))) rotate(calc(-360deg - var(--ring-angle))); }
+  }
+}
+@media (max-width: 360px) {
+  .market-ring-stage { min-height: 360px; }
+  .market-ring { width: min(76vw, 280px); }
+  .market-ring-stage[data-expanded="true"] .market-ring { width: min(86vw, 320px); }
+  .market-ring-core { width: 80px; height: 80px; }
+  .market-ring-merchant { width: 52px; }
+  .market-ring-merchant > span:nth-child(n+2) { max-width: 52px; }
+  .market-orbit-controls { top: 15%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .market-ring-node { animation-duration: 0.001ms; animation-iteration-count: 1; }
+}
+
+/* ── Homepage: Ink & Gold corporate surface ───────────────────────── */
+.market-home {
+  --cel-bg: oklch(0.16 0.003 100);
+  --cel-bg-2: oklch(0.21 0.004 100);
+  --cel-fg: oklch(0.97 0.004 95);
+  --cel-muted: oklch(0.72 0.012 95);
+  --cel-line: oklch(0.82 0.09 90 / 20%);
+  --halo-a: oklch(0.78 0.11 88);
+  --halo-c: oklch(0.88 0.08 92);
+  --halo-b: oklch(0.6 0.09 85);
+  background: linear-gradient(180deg, var(--cel-bg) 0%, oklch(0.13 0.003 100) 100%);
+  color: var(--cel-fg);
+}
+
+.market-home .starfield,
+.market-home .rays {
+  display: none;
+}
+
+.market-home :where(div, section, header, footer, aside, span, a, button, input, select, textarea, label, img, article) {
+  border-radius: 2px;
+}
+
+.market-home :where(.market-ring-node, .halo-ring, [class*="rounded-full"]) {
+  border-radius: 9999px;
+}
+
+.market-home :where(.glass-card, .store-card) {
+  background: var(--cel-bg-2);
+  border: 1px solid var(--cel-line);
+  backdrop-filter: none;
+  box-shadow: 0 1px 2px oklch(0 0 0 / 40%);
+}
+
+.market-home :where(.glass-card, .store-card):hover {
+  box-shadow: 0 8px 22px -14px oklch(0 0 0 / 70%);
+  border-color: oklch(0.82 0.09 90 / 42%);
+}
+
+.market-home {
+  --orbit-bg: oklch(0.16 0.003 100);
+  --orbit-accent: oklch(0.8 0.1 88);
+  --orbit-fg: oklch(0.97 0.004 95);
+  --orbit-muted: oklch(0.72 0.012 95);
+  --orbit-line: oklch(0.82 0.09 90 / 24%);
+  --orbit-glass: oklch(0.21 0.004 100 / 88%);
+}
+
+.market-home .market-ring-core {
+  backdrop-filter: none;
+  box-shadow: 0 6px 24px -10px oklch(0 0 0 / 70%);
+}
+
+.market-home .market-ring-merchant {
+  filter: none;
+}
+.market-home .market-ring-merchant:hover,
+.market-home .market-ring-merchant:focus-visible {
+  filter: none;
+}
+.market-home .market-ring-avatar {
+  box-shadow: 0 2px 12px -4px oklch(0 0 0 / 60%);
+}
+.market-home .market-ring-stage { min-height: 460px; }
+
+.market-home .market-ring-core {
+  background: oklch(0.1 0.002 100);
+  border-color: oklch(0.82 0.09 90 / 35%);
+}
+
+.market-home :where(.market-ring-core, .market-category-axis, .market-ring-avatar, .market-ring-avatar img, .market-ring-avatar span) {
+  border-radius: 50%;
+}
+
+/* Store tiles on the homepage */
+.market-home a[class*="card-"],
+.market-home span[class*="card-"],
+.market-home div[class*="card-"] {
+  background: var(--cel-bg-2) !important;
+  border: 1px solid var(--cel-line);
+  backdrop-filter: none;
+  box-shadow: 0 1px 2px oklch(0 0 0 / 40%);
+  color: var(--cel-fg);
+}
+.market-home a[class*="card-"]:hover {
+  border-color: oklch(0.82 0.09 90 / 45%);
+  box-shadow: 0 10px 26px -16px oklch(0 0 0 / 80%);
+}
+.market-home a[class*="card-"] > span[style*="background-image"] {
+  opacity: 0.16 !important;
+}
+.market-home a[class*="card-"] > span[style*="linear-gradient"] {
+  display: none;
+}
+
+/* Giveaway cartoon story (shown over listings that include a free gift) */
+.giveaway-toon {
+  background: color-mix(in oklab, var(--shop-ink) 38%, transparent);
+  backdrop-filter: blur(1px);
+  opacity: 0;
+  transition: opacity 320ms ease;
+}
+.giveaway-toon.is-playing {
+  opacity: 1;
+}
+.giveaway-toon .toon-cart,
+.giveaway-toon .toon-gift,
+.giveaway-toon .toon-bow,
+.giveaway-toon .toon-spark {
+  opacity: 0;
+}
+.giveaway-toon.is-playing .toon-cart {
+  animation: toon-roll 900ms cubic-bezier(0.2, 0.8, 0.3, 1) forwards;
+}
+.giveaway-toon.is-playing .toon-gift {
+  animation: toon-drop 700ms cubic-bezier(0.3, 1.6, 0.4, 1) 400ms forwards;
+}
+.giveaway-toon.is-playing .toon-bow {
+  animation: toon-pop 500ms cubic-bezier(0.3, 1.8, 0.4, 1) 950ms forwards;
+  transform-origin: 138px 100px;
+}
+.giveaway-toon.is-playing .toon-spark {
+  animation: toon-spark 1200ms ease-out 1150ms forwards;
+}
+@keyframes toon-roll {
+  from { opacity: 0; transform: translateX(-70px) rotate(-6deg); }
+  70%  { opacity: 1; transform: translateX(6px) rotate(1deg); }
+  to   { opacity: 1; transform: translateX(0) rotate(0deg); }
+}
+@keyframes toon-drop {
+  from { opacity: 0; transform: translateY(-90px) rotate(8deg); }
+  70%  { opacity: 1; transform: translateY(8px) rotate(-2deg); }
+  to   { opacity: 1; transform: translateY(0) rotate(0deg); }
+}
+@keyframes toon-pop {
+  from { opacity: 0; transform: scale(0.3); }
+  60%  { opacity: 1; transform: scale(1.25); }
+  to   { opacity: 1; transform: scale(1); }
+}
+@keyframes toon-spark {
+  0%   { opacity: 0; transform: scale(0.4) rotate(-12deg); }
+  40%  { opacity: 1; transform: scale(1.1) rotate(6deg); }
+  100% { opacity: 0.35; transform: scale(1) rotate(0deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .giveaway-toon.is-playing .toon-cart,
+  .giveaway-toon.is-playing .toon-gift,
+  .giveaway-toon.is-playing .toon-bow,
+  .giveaway-toon.is-playing .toon-spark {
+    animation: none;
+    opacity: 1;
+  }
+}
+
+/* ── Modern e-commerce surfaces: directory cards + storefront shelf ───────── */
+
+.shop-tile {
+  display: flex;
+  border: 1px solid var(--retail-line);
+  border-radius: 14px;
+  background: var(--retail-surface);
+  color: var(--retail-ink);
+  box-shadow: 0 1px 2px color-mix(in oklab, var(--retail-ink) 6%, transparent);
+  transition: transform 220ms ease, box-shadow 220ms ease, border-color 220ms ease;
+  animation: market-promo-arrive 420ms ease both;
+}
+
+.shop-tile:hover {
+  transform: translateY(-3px);
+  border-color: color-mix(in oklab, var(--retail-ink) 22%, var(--retail-line));
+  box-shadow: 0 14px 30px color-mix(in oklab, var(--retail-ink) 14%, transparent);
+}
+
+.shop-tile-cover {
+  background: linear-gradient(135deg,
+    color-mix(in oklab, var(--retail-yellow) 45%, var(--retail-soft)),
+    var(--retail-soft));
+  color: var(--retail-ink);
+}
+
+.shop-tile-avatar {
+  border: 3px solid var(--retail-surface);
+  background: var(--retail-soft);
+  color: var(--retail-ink);
+  box-shadow: 0 2px 8px color-mix(in oklab, var(--retail-ink) 18%, transparent);
+}
+
+.shop-tile-muted {
+  color: var(--retail-muted);
+}
+
+.shop-chip {
+  max-width: 100%;
+  border-radius: 999px;
+  background: var(--retail-soft);
+  color: var(--retail-muted);
+  padding: 0.2rem 0.6rem;
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.shop-tile-cta {
+  border-radius: 999px;
+  background: var(--retail-yellow);
+  color: var(--retail-ink);
+  padding: 0.35rem 0.75rem;
+  font-size: 0.72rem;
+  font-weight: 800;
+}
+
+/* Storefront: bright retail canvas */
+.store-retail {
+  --cel-bg: oklch(0.985 0.002 90);
+  --cel-bg-2: oklch(0.97 0.003 90);
+  --cel-fg: var(--retail-ink);
+  --cel-muted: var(--retail-muted);
+  --cel-line: var(--retail-line);
+  background: var(--retail-surface);
+}
+
+.store-retail-identity {
+  border-bottom: 1px solid var(--retail-line);
+  background: linear-gradient(180deg,
+    color-mix(in oklab, var(--retail-yellow) 22%, var(--retail-surface)),
+    var(--retail-surface));
+}
+
+.store-retail-identity .profile-note {
+  border: 1px solid var(--retail-line) !important;
+  border-radius: 999px;
+  background: var(--retail-surface) !important;
+  color: var(--retail-muted);
+  padding: 0.3rem 0.8rem;
+  font-size: 0.72rem;
+  letter-spacing: 0.02em;
+}
+
+.store-retail-identity .bg-white\/10 {
+  background: var(--retail-line);
+}
+
+.store-retail-filters {
+  border-radius: 12px;
+}
+
+.store-retail-filters :where(input, select) {
+  border-radius: 10px;
+}
+
+/* Product shelf cards */
+.store-retail-grid {
+  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+  gap: 1rem;
+}
+
+.store-retail-grid .store-listing-card {
+  border: 1px solid var(--retail-line);
+  border-radius: 14px;
+  overflow: hidden;
+  background: var(--retail-surface);
+  transition: transform 220ms ease, box-shadow 220ms ease, border-color 220ms ease;
+}
+
+.store-retail-grid .store-listing-card:hover {
+  transform: translateY(-3px);
+  border-color: color-mix(in oklab, var(--retail-ink) 22%, var(--retail-line));
+  box-shadow: 0 14px 30px color-mix(in oklab, var(--retail-ink) 14%, transparent);
+}
+
+.store-retail-grid .store-listing-card > div:last-child {
+  padding: 0 0.85rem 0.9rem;
+}
+
+.store-retail-grid .store-listing-card .store-deal-badge {
+  border-radius: 999px;
+  padding: 0.28rem 0.6rem;
+  background: color-mix(in oklab, var(--retail-ink) 92%, transparent);
+}
+
+.store-retail-grid .store-listing-card button[class*="rounded-\[2px\]"] {
+  border-radius: 999px !important;
+}
+
+@media (max-width: 640px) {
+  .store-retail-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
+    gap: 0.7rem;
+    overflow: visible;
+  }
+}
+
+/* ---------- KnL Mall digital-mall homepage ---------- */
+.market-home .mall-hero-scrim {
+  background: linear-gradient(
+    90deg,
+    color-mix(in oklab, var(--retail-ink) 82%, transparent) 0%,
+    color-mix(in oklab, var(--retail-ink) 45%, transparent) 55%,
+    transparent 85%
+  );
+}
+.market-home .mall-hero-card {
+  background: var(--retail-surface);
+  border: 1px solid var(--retail-line);
+  border-radius: 8px;
+  box-shadow: 0 18px 40px color-mix(in oklab, var(--retail-ink) 28%, transparent);
+}
+.market-home .mall-chip {
+  border: 1px solid var(--retail-line);
+  border-radius: 5px;
+  background: var(--retail-surface);
+}
+.market-home .mall-cat {
+  display: grid;
+  gap: 0.5rem;
+  place-items: center;
+  padding: 1rem 0.5rem;
+  border: 1px solid var(--retail-line);
+  border-radius: 6px;
+  background: var(--retail-surface);
+  color: var(--retail-ink);
+  font-size: 11px;
+  font-weight: 600;
+  text-align: center;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+}
+.market-home .mall-cat:hover {
+  border-color: var(--retail-yellow-strong);
+  box-shadow: 0 8px 20px color-mix(in oklab, var(--retail-ink) 10%, transparent);
+  transform: translateY(-2px);
+}
+.market-home .mall-store {
+  color: var(--retail-ink);
+}
+.market-home .mall-deal {
+  border-radius: 8px;
+  background:
+    radial-gradient(120% 140% at 85% 50%, color-mix(in oklab, var(--retail-yellow) 32%, transparent) 0%, transparent 60%),
+    linear-gradient(100deg, oklch(0.16 0.02 260) 0%, oklch(0.12 0.01 260) 60%, oklch(0.2 0.03 80) 100%);
+}
+.market-home .mall-deal-badge {
+  border: 2px solid var(--retail-yellow);
+  color: var(--retail-yellow);
+}
+.market-home .mall-product {
+  padding: 0.75rem;
+  border: 1px solid var(--retail-line);
+  border-radius: 6px;
+  background: var(--retail-surface);
+  color: var(--retail-ink);
+  transition: box-shadow 0.2s ease, transform 0.2s ease;
+}
+.market-home .mall-product:hover {
+  box-shadow: 0 10px 26px color-mix(in oklab, var(--retail-ink) 12%, transparent);
+  transform: translateY(-2px);
+}
+.market-home .mall-product a {
+  color: inherit;
+}
+.market-home h1,
+.market-home h2,
+.market-home .mall-store span,
+.market-home .mall-product,
+.market-home .mall-product a,
+.market-home .mall-cat {
+  color: var(--retail-ink);
+}
+.market-home .mall-hero h1 {
+  color: var(--retail-surface);
+}
+.market-home .mall-deal h2,
+.market-home .mall-deal p {
+  color: var(--retail-surface);
+}
+.market-home .mall-product a[class*="bg-\[var\(--retail-ink\)\]"],
+.market-home .mall-product .mall-add {
+  color: var(--retail-surface) !important;
+}
+
+/* Light digital-mall canvas (overrides the earlier dark homepage theme) */
+.market-home.market-retail {
+  background: var(--retail-surface);
+  color: var(--retail-ink);
+}
+.market-home :where(.mall-hero, .mall-hero *, .mall-hero-card, .mall-chip, .mall-cat, .mall-store, .mall-store *, .mall-deal, .mall-deal *, .mall-product, .mall-product *) {
+  border-radius: inherit;
+}
+.market-home .mall-hero > div { border-radius: 6px; }
+.market-home .mall-hero img { border-radius: 0; }
+.market-home .mall-hero-card { border-radius: 8px; }
+.market-home .mall-chip,
+.market-home .mall-cat,
+.market-home .mall-product,
+.market-home .mall-product img,
+.market-home .mall-store span { border-radius: 6px; }
+.market-home .mall-deal { border-radius: 8px; }
+.market-home .mall-deal-badge,
+.market-home .mall-product [class*="rounded-full"] { border-radius: 9999px; }
+.market-home .mall-store span,
+.market-home .mall-product a,
+.market-home h1,
+.market-home h2,
+.market-home h3 { color: var(--retail-ink); }
+.market-home .mall-hero h1,
+.market-home .mall-hero p,
+.market-home .mall-deal h2,
+.market-home .mall-deal p { color: var(--retail-surface); }
+.market-home .mall-add { color: var(--retail-surface) !important; }
+.market-home .mall-hero-card,
+.market-home .mall-hero-card p,
+.market-home .mall-hero-card span { color: var(--retail-ink); }
+.market-home .mall-hero-card .mall-chip span { color: var(--retail-muted); }
+
+/* ---------- KNL Studio ---------- */
+:root {
+  --studio-bg: oklch(0.15 0.012 265);
+  --studio-panel: oklch(0.19 0.018 268);
+  --studio-card: oklch(0.23 0.025 268);
+  --studio-line: oklch(0.3 0.035 268);
+  --studio-fg: oklch(0.94 0.01 250);
+  --studio-muted: oklch(0.65 0.03 260);
+  --studio-cyan: oklch(0.87 0.16 200);
+  --studio-green: oklch(0.7 0.15 162);
+  --studio-amber: oklch(0.77 0.16 70);
+}
+@theme inline {
+  --color-studio-bg: var(--studio-bg);
+  --color-studio-panel: var(--studio-panel);
+  --color-studio-card: var(--studio-card);
+  --color-studio-line: var(--studio-line);
+  --color-studio-fg: var(--studio-fg);
+  --color-studio-muted: var(--studio-muted);
+  --color-studio-cyan: var(--studio-cyan);
+  --color-studio-green: var(--studio-green);
+  --color-studio-amber: var(--studio-amber);
+}
+.studio-shell { background: var(--studio-bg); }
+.studio-mark { background: var(--studio-cyan); color: var(--studio-bg); border-radius: 2px; }
+.studio-btn { background: var(--studio-cyan); color: var(--studio-bg); }
+.studio-live { border-color: color-mix(in oklab, var(--studio-green) 50%, transparent); color: var(--studio-green); box-shadow: 0 0 12px color-mix(in oklab, var(--studio-green) 30%, transparent); }
+.studio-glow { box-shadow: 0 0 14px color-mix(in oklab, var(--studio-cyan) 40%, transparent); }
+.studio-range { accent-color: var(--studio-cyan); }
+
+/* KnL Business OS: brand tokens applied to every page rendered inside the shell */
+.os-brand {
+  --radius: 0.375rem;
+  --background: oklch(0.985 0 0);
+  --foreground: oklch(0.16 0 0);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.16 0 0);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.16 0 0);
+  --primary: oklch(0.86 0.18 94);
+  --primary-foreground: oklch(0.16 0 0);
+  --secondary: oklch(0.96 0.01 95);
+  --secondary-foreground: oklch(0.16 0 0);
+  --muted: oklch(0.96 0.004 95);
+  --muted-foreground: oklch(0.48 0 0);
+  --accent: oklch(0.95 0.06 95);
+  --accent-foreground: oklch(0.16 0 0);
+  --border: oklch(0.9 0.004 95);
+  --input: oklch(0.86 0.006 95);
+  --ring: oklch(0.86 0.18 94);
+  color: var(--foreground);
+}
+
+@keyframes reel-heart {
+  0% { transform: scale(0.3); opacity: 0; }
+  30% { transform: scale(1.15); opacity: 1; }
+  100% { transform: scale(1) translateY(-40px); opacity: 0; }
+}
+
+/* Luxury shopping: porcelain, ink, restrained brass and editorial type. */
+:root {
+  --luxe-surface: oklch(0.995 0.001 95);
+  --luxe-soft: oklch(0.965 0.004 95);
+  --luxe-ink: oklch(0.23 0.014 160);
+  --luxe-on-ink: oklch(0.98 0.004 95);
+  --luxe-muted: oklch(0.51 0.012 160);
+  --luxe-accent: oklch(0.64 0.085 83);
+  --luxe-line: oklch(0.88 0.013 85);
+  --luxe-overlay: oklch(0.15 0.012 160 / 0.66);
+  --luxe-shadow: 0 16px 42px oklch(0.23 0.014 160 / 0.09);
+}
+.dark {
+  --luxe-surface: oklch(0.22 0.012 160);
+  --luxe-soft: oklch(0.26 0.013 160);
+  --luxe-ink: oklch(0.94 0.008 95);
+  --luxe-on-ink: oklch(0.19 0.013 160);
+  --luxe-muted: oklch(0.73 0.01 95);
+  --luxe-accent: oklch(0.75 0.09 83);
+  --luxe-line: oklch(0.37 0.018 85);
+  --luxe-shadow: 0 16px 42px oklch(0.08 0.01 160 / 0.3);
+}
+@theme inline {
+  --color-luxe-surface: var(--luxe-surface);
+  --color-luxe-soft: var(--luxe-soft);
+  --color-luxe-ink: var(--luxe-ink);
+  --color-luxe-on-ink: var(--luxe-on-ink);
+  --color-luxe-muted: var(--luxe-muted);
+  --color-luxe-accent: var(--luxe-accent);
+  --color-luxe-line: var(--luxe-line);
+  --font-luxe-display: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Georgia, serif;
+}
+.luxury-overlay { background: var(--luxe-overlay); backdrop-filter: blur(7px); }
+.luxury-order, .luxury-cart { box-shadow: var(--luxe-shadow); letter-spacing: 0; }
+.luxury-field {
+  display: block;
+  min-height: 46px;
+  border: 1px solid var(--luxe-line);
+  border-radius: 3px;
+  background: var(--luxe-soft);
+  padding: 11px 13px;
+  color: var(--luxe-ink);
+  font-size: 14px;
+  outline: none;
+  transition: border-color 180ms ease, box-shadow 180ms ease;
+}
+.luxury-field:focus { border-color: var(--luxe-accent); box-shadow: 0 0 0 2px color-mix(in oklab, var(--luxe-accent) 18%, transparent); }
+.luxury-field::placeholder { color: var(--luxe-muted); }
+.market-retail .shop-tile, .shop-tile {
+  min-width: 0;
+  border-color: var(--luxe-line);
+  border-radius: 6px;
+  background: var(--luxe-surface);
+  color: var(--luxe-ink);
+  box-shadow: none;
+}
+.shop-tile:hover { border-color: var(--luxe-accent); box-shadow: var(--luxe-shadow); transform: translateY(-4px); }
+.shop-tile-cover { background: var(--luxe-soft); color: var(--luxe-muted); border-bottom: 1px solid var(--luxe-line); }
+.shop-tile-avatar { border: 3px solid var(--luxe-surface); background: var(--luxe-soft); color: var(--luxe-ink); box-shadow: var(--luxe-shadow); }
+.shop-tile-muted { color: var(--luxe-muted); }
+.shop-chip { border: 1px solid var(--luxe-line); border-radius: 3px; background: transparent; color: var(--luxe-muted); letter-spacing: 0; font-weight: 400; }
+.shop-tile-cta { border: 1px solid var(--luxe-line); border-radius: 3px; background: var(--luxe-ink); color: var(--luxe-on-ink); padding: 0.55rem 0.65rem; font-weight: 500; }
+.shop-tile:hover .shop-tile-cta { border-color: var(--luxe-accent); }
+.store-product-shelf { background: var(--luxe-surface); color: var(--luxe-ink); }
+.store-shelf-heading { border-color: var(--luxe-line); padding-bottom: 1.5rem; }
+.store-retail-filters { background: var(--luxe-soft); border-color: var(--luxe-line); }
+.store-retail-grid { gap: 1.5rem; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.store-retail-grid .store-listing-card { background: var(--luxe-surface); color: var(--luxe-ink); border-radius: 5px; overflow: hidden; }
+.store-retail-grid .store-listing-card > div:last-child { padding: 1rem 0.25rem 0.25rem; gap: 0.35rem; }
+.luxury-product-image { background: var(--luxe-soft); border: 1px solid var(--luxe-line); }
+.luxury-product-image:hover { background: var(--luxe-soft); }
+.store-retail-grid .store-listing-card .store-deal-badge { background: var(--luxe-soft); color: var(--luxe-muted) !important; border: 1px solid var(--luxe-line); border-radius: 3px; font-weight: 500; font-size: 10px; }
+.store-retail-grid .store-listing-card p { color: var(--luxe-muted); }
+.store-retail-grid .store-listing-card button[data-slot] { letter-spacing: 0; }
+.luxury-buy-box { border-top: 3px solid var(--luxe-accent); border-radius: 5px; box-shadow: var(--luxe-shadow); }
+.luxury-cart { color: var(--luxe-ink); }
+.luxury-cart > div:first-child { padding-bottom: 1.5rem; border-bottom: 1px solid var(--luxe-line); }
+@media (max-width: 1023px) { .store-retail-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; } }
+@media (max-width: 639px) {
+  .store-retail-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+  .luxury-product-title { font-size: 18px; }
+  .luxury-cart li { flex-wrap: wrap; align-items: flex-start; }
+  .luxury-cart li > div:last-child { flex-direction: row; width: 100%; justify-content: space-between; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .shop-tile, .shop-tile img, .luxury-product-image img { animation: none; transition: none; }
+  .shop-tile:hover { transform: none; }
+}
+
+@keyframes spotlight-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.spotlight-in { animation: spotlight-in 0.6s ease both; }
+@media (prefers-reduced-motion: reduce) { .spotlight-in { animation: none; } }

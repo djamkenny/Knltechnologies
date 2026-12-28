@@ -1,0 +1,7 @@
+CREATE TABLE public.business_module_preferences (partner_id uuid NOT NULL REFERENCES public.partners(id) ON DELETE CASCADE, module_id text NOT NULL, enabled boolean NOT NULL DEFAULT true, updated_at timestamptz NOT NULL DEFAULT now(), PRIMARY KEY(partner_id,module_id), CONSTRAINT business_module_id CHECK (module_id IN ('agent','social','marketing','content','leads','finance','products','orders','assistants','reports','store')));
+GRANT SELECT ON public.business_module_preferences TO authenticated;
+GRANT ALL ON public.business_module_preferences TO service_role;
+ALTER TABLE public.business_module_preferences ENABLE ROW LEVEL SECURITY;
+CREATE POLICY module_preferences_read ON public.business_module_preferences FOR SELECT TO authenticated USING (partner_id=public.current_partner_id() OR public.has_role(auth.uid(),'admin'));
+COMMENT ON TABLE public.business_module_preferences IS 'Account selections only; eligibility and store approval are resolved independently by authenticated server actions. Writes are server-only.';
+INSERT INTO public.business_module_preferences(partner_id,module_id,enabled) SELECT p.id, 'store', EXISTS(SELECT 1 FROM public.profiles pr JOIN public.storefronts s ON s.user_id=pr.id WHERE pr.partner_id=p.id AND NOT EXISTS(SELECT 1 FROM public.seller_applications a WHERE (a.user_id=pr.id OR lower(a.email)=lower(pr.email)) AND a.status IN ('pending','declined'))) FROM public.partners p;

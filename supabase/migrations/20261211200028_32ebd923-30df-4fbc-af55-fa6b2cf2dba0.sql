@@ -1,0 +1,1 @@
+ALTER TABLE public.hr_members ADD COLUMN IF NOT EXISTS features text[];

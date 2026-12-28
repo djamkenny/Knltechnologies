@@ -1,0 +1,1 @@
+ALTER TABLE public.hr_salary_fees ADD COLUMN collection_months integer NOT NULL DEFAULT 1 CHECK(collection_months BETWEEN 1 AND 60);

@@ -1,0 +1,2 @@
+CREATE POLICY "Server manages Meta report cache" ON public.meta_ads_report_cache FOR ALL TO service_role USING (true) WITH CHECK (true);
+CREATE INDEX meta_ads_drafts_created_by_idx ON public.meta_ads_drafts(created_by);
