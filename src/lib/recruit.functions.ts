@@ -188,7 +188,15 @@ export const submitPublicForm = createServerFn({ method: "POST" })
         const name = file.name.replace(/[^a-zA-Z0-9._ -]/g, "_").slice(0, 150) || "document";
         const path = `${f.data.partner_id}/forms/${crypto.randomUUID()}/${name}`;
         const up = await db.storage.from("hr-documents").upload(path, await file.arrayBuffer(), { contentType: file.type, upsert: false });
-        if (up.error) { if (uploaded.length) await db.storage.from("hr-documents").remove(uploaded.map((u) => u.path)); return { ok: false as const, error: `Could not upload ${x.label}. Please try again.` }; }
+        if (up.error) {
+          console.error("Public form storage upload failed.", {
+            fieldId: x.id,
+            statusCode: up.error.statusCode,
+            message: up.error.message,
+          });
+          if (uploaded.length) await db.storage.from("hr-documents").remove(uploaded.map((u) => u.path));
+          return { ok: false as const, error: `Could not upload ${x.label}. Please try again.` };
+        }
         uploaded.push({ field: x, path, name, file });
         names.push(name);
       }
