@@ -21,12 +21,12 @@ their account; those records stay scoped to their agency.
 
 ## Cloudflare Workers deployment
 
-The Wrangler configuration deploys this app to the existing `knltechnologies`
+The Wrangler configuration deploys this app to the existing `careeredupersonnel`
 Worker. For Cloudflare Builds, use `npm run build` as the build command and
 `npx wrangler deploy` as the deploy command. For a local deploy, run
 `npm run deploy`.
 
-Configure the following values for the `knltechnologies` Worker:
+Configure the following values for the `careeredupersonnel` Worker:
 
 - **Build variables:** `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY`.
   These are read while building the browser bundle.
@@ -36,11 +36,11 @@ Configure the following values for the `knltechnologies` Worker:
 - Mark `SUPABASE_SERVICE_ROLE_KEY` as a secret. Never use it in a `VITE_*`
   variable.
 
-In the Cloudflare dashboard, select **Workers & Pages → knltechnologies →
+In the Cloudflare dashboard, select **Workers & Pages → careeredupersonnel →
 Settings → Variables and Secrets** to configure runtime values. Save the
 variables and redeploy the Worker after changing them.
 
-Verify that `hr.careeredupersonnel.com` is attached to the `knltechnologies`
+Verify that `hr.careeredupersonnel.com` is attached to the `careeredupersonnel`
 Worker.
 
 Set the Supabase Auth **Site URL** to `https://hr.careeredupersonnel.com` and
