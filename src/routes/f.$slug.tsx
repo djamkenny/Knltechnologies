@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { createFileRoute, notFound } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { getPublicForm, submitPublicForm } from "@/lib/recruit.functions";
@@ -41,6 +41,7 @@ function PublicForm() {
   const [a, setA] = useState<Record<string, string>>({});
   const [hp, setHp] = useState("");
   const [files, setFiles] = useState<Record<string, File[]>>({});
+  const fileInputs = useRef<Record<string, HTMLInputElement | null>>({});
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const [done, setDone] = useState(false);
@@ -54,12 +55,21 @@ function PublicForm() {
       {f.fields.map((x) => {
         const photoUpload = isPhotoUploadField(x);
         const photoCount = photoUploadCount(x);
-        return <label key={x.id} className="block text-sm font-semibold">{x.label}{x.required && <span className="text-destructive"> *</span>}
-          {x.type === "textarea" ? <textarea required={x.required} maxLength={4000} className="mt-1 min-h-28 w-full rounded-md border border-shop-line bg-shop-surface p-3 text-sm" value={a[x.id] ?? ""} onChange={(e) => setA({ ...a, [x.id]: e.target.value })} />
-            : x.type === "file" ? <span className="mt-1 block"><input type="file" required={x.required} multiple={photoUpload && photoCount > 1} accept={photoUpload ? ".png,.jpg,.jpeg,image/png,image/jpeg" : ".pdf,.doc,.docx,image/jpeg,image/png,image/webp"} className="block w-full rounded-md border border-shop-line bg-shop-surface p-2 text-sm file:mr-3 file:rounded file:border-0 file:bg-shop-coral file:px-3 file:py-1.5 file:text-shop-on-coral" onChange={(e) => { const selected = Array.from(e.currentTarget.files ?? []); if (selected.some((fl) => fl.size > 10 * 1024 * 1024)) { setErr("Each file must be under 10 MB."); e.currentTarget.value = ""; const n = { ...files }; delete n[x.id]; setFiles(n); return; } if (photoUpload && selected.some((fl) => !isPhotoUploadMimeType(fl.type))) { setErr("Photos must be PNG, JPG or JPEG images."); e.currentTarget.value = ""; const n = { ...files }; delete n[x.id]; setFiles(n); return; } if (photoUpload && selected.length > photoCount) { setErr(`Upload exactly ${photoCount} photos.`); e.currentTarget.value = ""; const n = { ...files }; delete n[x.id]; setFiles(n); return; } const n = { ...files }; if (selected.length) n[x.id] = selected; else delete n[x.id]; setFiles(n); }} /><span className="mt-1 block text-xs text-shop-muted">{photoUpload ? `PNG, JPG or JPEG; upload ${photoCount} ${photoCount === 1 ? "photo" : "photos"}, up to 10 MB each.` : "PDF, Word or image, up to 10 MB"}</span></span>
-              : x.type === "select" ? <select required={x.required} className={inp} value={a[x.id] ?? ""} onChange={(e) => setA({ ...a, [x.id]: e.target.value })}><option value="">Choose…</option>{(x.options ?? []).map((o) => <option key={o}>{o}</option>)}</select>
-                : <input required={x.required} maxLength={300} type={x.type === "phone" ? "tel" : x.type} className={inp} value={a[x.id] ?? ""} onChange={(e) => setA({ ...a, [x.id]: e.target.value })} />}
-        </label>;
+        const inputId = `form-field-${x.id}`;
+        const selectedFiles = files[x.id] ?? [];
+        return <div key={x.id} className="block text-sm font-semibold">
+          <label htmlFor={inputId}>{x.label}{x.required && <span className="text-destructive"> *</span>}</label>
+          {x.type === "textarea" ? <textarea id={inputId} required={x.required} maxLength={4000} className="mt-1 min-h-28 w-full rounded-md border border-shop-line bg-shop-surface p-3 text-sm" value={a[x.id] ?? ""} onChange={(e) => setA({ ...a, [x.id]: e.target.value })} />
+            : x.type === "file" ? <div className="mt-1"><input id={inputId} ref={(element) => { fileInputs.current[x.id] = element; }} type="file" required={x.required} multiple={photoUpload && photoCount > 1} accept={photoUpload ? ".png,.jpg,.jpeg,image/png,image/jpeg" : ".pdf,.doc,.docx,image/jpeg,image/png,image/webp"} className="block w-full rounded-md border border-shop-line bg-shop-surface p-2 text-sm file:mr-3 file:rounded file:border-0 file:bg-shop-coral file:px-3 file:py-1.5 file:text-shop-on-coral" onChange={(e) => { const selected = Array.from(e.currentTarget.files ?? []); if (selected.some((fl) => fl.size > 10 * 1024 * 1024)) { setErr("Each file must be under 10 MB."); e.currentTarget.value = ""; const n = { ...files }; delete n[x.id]; setFiles(n); return; } if (photoUpload && selected.some((fl) => !isPhotoUploadMimeType(fl.type))) { setErr("Photos must be PNG, JPG or JPEG images."); e.currentTarget.value = ""; const n = { ...files }; delete n[x.id]; setFiles(n); return; } if (photoUpload && selected.length > photoCount) { setErr(`Upload exactly ${photoCount} photos.`); e.currentTarget.value = ""; const n = { ...files }; delete n[x.id]; setFiles(n); return; } const n = { ...files }; if (selected.length) n[x.id] = selected; else delete n[x.id]; setFiles(n); setErr(""); }} />
+              {selectedFiles.length > 0 && <div className="mt-2 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                <ul className="min-w-0 flex-1 space-y-1 text-xs font-normal text-shop-muted">{selectedFiles.map((file, index) => <li key={`${file.name}-${index}`} className="break-all">{file.name}</li>)}</ul>
+                <button type="button" aria-label={`Remove selected upload for ${x.label}`} className="shrink-0 self-start text-xs font-semibold text-destructive underline sm:self-auto" onClick={() => { const n = { ...files }; delete n[x.id]; setFiles(n); const input = fileInputs.current[x.id]; if (input) input.value = ""; setErr(""); }}>{selectedFiles.length > 1 ? "Remove all files" : "Remove file"}</button>
+              </div>}
+              <span className="mt-1 block text-xs font-normal text-shop-muted">{photoUpload ? `PNG, JPG or JPEG; upload ${photoCount} ${photoCount === 1 ? "photo" : "photos"}, up to 10 MB each.` : "PDF, Word or image, up to 10 MB"}</span>
+            </div>
+              : x.type === "select" ? <select id={inputId} required={x.required} className={inp} value={a[x.id] ?? ""} onChange={(e) => setA({ ...a, [x.id]: e.target.value })}><option value="">Choose…</option>{(x.options ?? []).map((o) => <option key={o}>{o}</option>)}</select>
+                : <input id={inputId} required={x.required} maxLength={300} type={x.type === "phone" ? "tel" : x.type} className={inp} value={a[x.id] ?? ""} onChange={(e) => setA({ ...a, [x.id]: e.target.value })} />}
+        </div>;
       })}
       <input tabIndex={-1} autoComplete="off" aria-hidden="true" className="hidden" value={hp} onChange={(e) => setHp(e.target.value)} name="website" />
       {err && <p role="alert" className="text-sm text-destructive">{err}</p>}
