@@ -19,4 +19,4 @@ export function planRenewedUntil(current: string | null, now = new Date()): stri
   const base = current && new Date(current) > now ? new Date(current) : now;
   return new Date(base.getTime() + HR_PLAN_DAYS * 86400000).toISOString();
 }
-export type HrPlan = { active: boolean; until: string | null; price: number };
+export type HrPlan = { active: boolean; free: boolean; until: string | null; price: number };

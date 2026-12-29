@@ -9,4 +9,4 @@
 
 # Credits
 - Credits: wallet/ledger/purchases tables with SECURITY DEFINER credits_* SQL functions (service-role only); costs/packs live in src/lib/credits.ts and charging goes through credits.server.ts (charge before AI/post, refund on failure) — one atomic, auditable balance path.
-- HR monthly plan: `hr-plan.server.ts` `assertAgencyPlan` gates every agency scope helper from service-only `hr_plan_payments`; only `getHrHome` and the plan pay/verify calls skip it — one lock no direct call can bypass.
+- HR monthly plan: `hr-plan.server.ts` `assertAgencyPlan` gates every agency scope helper from service-only `hr_plan_payments` or the KnL-admin `hr_agencies.free_access` override; only `getHrHome` and plan pay/verify calls skip it — one lock no direct call can bypass.

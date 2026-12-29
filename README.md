@@ -19,6 +19,10 @@ Agency owners grant pages to each login from **Team & Logins → Features**.
 Recruiters and employees can load agency records only through pages enabled for
 their account; those records stay scoped to their agency.
 
+KnL admins manage agency billing from **Admin → HR agencies**. They can record a
+paid month or grant ongoing free access; free access stays enabled until an admin
+turns it off.
+
 ## Cloudflare Workers deployment
 
 The Wrangler configuration deploys this app to the existing `careeredupersonnel`

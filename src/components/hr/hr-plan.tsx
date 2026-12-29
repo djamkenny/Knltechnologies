@@ -57,6 +57,7 @@ export function PlanGate({ plan, owner, agency, checking, onSignOut }: { plan: H
 /** Owner's reminder of when the month ends, with early renewal. */
 export function PlanStatus({ plan }: { plan: HrPlan }) {
   const { busy, go } = usePay();
+  if (plan.free) return <div className="mb-3 rounded-lg border border-shop-line bg-shop-surface px-3 py-2 text-sm"><span className="font-semibold">Free access</span> · Granted by KnL until a KnL admin turns it off.</div>;
   if (!plan.until) return null;
   const left = daysLeft(plan.until);
   if (left > 3650 / 2) return null;

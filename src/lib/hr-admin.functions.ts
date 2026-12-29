@@ -9,7 +9,8 @@ const admin = async () => (await import("@/integrations/supabase/client.server")
 export const listHrAgencies = createServerFn({ method: "GET" }).middleware([requireSupabaseAuth]).handler(async ({ context }) => {
   await requireAdminScope(context.supabase, context.userId);
   const d = await admin();
-  const ag = await d.from("hr_agencies").select("partner_id,owner_user_id,active,created_at").order("created_at", { ascending: false });
+  const ag = await d.from("hr_agencies").select("partner_id,owner_user_id,active,free_access,created_at").order("created_at", { ascending: false });
+  if (ag.error) throw new Error("Could not load HR agencies.");
   const ids = (ag.data ?? []).map((a) => a.partner_id);
   if (!ids.length) return [];
   const [p, prof, mem, emp, pay] = await Promise.all([
@@ -19,9 +20,10 @@ export const listHrAgencies = createServerFn({ method: "GET" }).middleware([requ
     d.from("recruit_employees").select("partner_id,status").in("partner_id", ids),
     d.from("hr_plan_payments").select("partner_id,status,active_until").in("partner_id", ids).eq("status", "paid"),
   ]);
+  if (p.error || prof.error || mem.error || emp.error || pay.error) throw new Error("Could not load HR agency management details.");
   return (ag.data ?? []).map((a) => {
     const pr = p.data?.find((x) => x.id === a.partner_id);
-    return { partnerId: a.partner_id, paidUntil: planActiveUntil((pay.data ?? []).filter((x) => x.partner_id === a.partner_id)), active: a.active, createdAt: a.created_at, name: pr?.name ?? "—", contact: pr?.contact_name ?? null, email: prof.data?.find((x) => x.id === a.owner_user_id)?.email ?? pr?.contact_email ?? "",
+    return { partnerId: a.partner_id, paidUntil: planActiveUntil((pay.data ?? []).filter((x) => x.partner_id === a.partner_id)), freeAccess: a.free_access, active: a.active, createdAt: a.created_at, name: pr?.name ?? "—", contact: pr?.contact_name ?? null, email: prof.data?.find((x) => x.id === a.owner_user_id)?.email ?? pr?.contact_email ?? "",
       recruiters: mem.data?.filter((m) => m.partner_id === a.partner_id && m.role === "recruiter").length ?? 0,
       employees: emp.data?.filter((m) => m.partner_id === a.partner_id && m.status === "active").length ?? 0 };
   });
@@ -44,14 +46,21 @@ export const registerHrAgency = createServerFn({ method: "POST" }).middleware([r
   });
 
 export const updateHrAgency = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) => z.object({ partnerId: z.string().uuid(), active: z.boolean().optional(), password: z.string().min(8).max(72).optional() }).parse(d))
+  .inputValidator((d: unknown) => z.object({ partnerId: z.string().uuid(), active: z.boolean().optional(), freeAccess: z.boolean().optional(), password: z.string().min(8).max(72).optional() }).parse(d))
   .handler(async ({ data, context }) => {
     await requireAdminScope(context.supabase, context.userId);
     const d = await admin();
     const a = await d.from("hr_agencies").select("owner_user_id").eq("partner_id", data.partnerId).maybeSingle();
+    if (a.error) throw new Error("Could not load agency.");
     if (!a.data) throw new Error("Agency not found.");
     if (data.password) { const r = await d.auth.admin.updateUserById(a.data.owner_user_id, { password: data.password }); if (r.error) throw new Error("Could not set the password."); }
-    if (data.active !== undefined) await d.from("hr_agencies").update({ active: data.active }).eq("partner_id", data.partnerId);
+    const updates: { active?: boolean; free_access?: boolean } = {};
+    if (data.active !== undefined) updates.active = data.active;
+    if (data.freeAccess !== undefined) updates.free_access = data.freeAccess;
+    if (Object.keys(updates).length) {
+      const { error } = await d.from("hr_agencies").update(updates).eq("partner_id", data.partnerId);
+      if (error) throw new Error("Could not update the agency.");
+    }
     return { ok: true };
   });
 

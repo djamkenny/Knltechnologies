@@ -8,6 +8,7 @@ const DAY = 86400000;
 const state = vi.hoisted(() => ({
   db: null as unknown,
   paid: [] as { status: string; active_until: string | null }[],
+  freeAccess: false,
   pending: null as Record<string, unknown> | null,
   provider: null as Record<string, unknown> | null,
   writes: [] as Record<string, unknown>[],
@@ -21,17 +22,18 @@ vi.mock("@/integrations/supabase/auth-middleware", () => ({ requireSupabaseAuth:
 vi.mock("@/integrations/supabase/client.server", () => ({ get supabaseAdmin() { return state.db; } }));
 vi.mock("@/lib/paystack-keys.server", () => ({ getPaystackSecret: async () => "test-secret" }));
 import { saveSalaryFee } from "./hr-operations.functions";
+import { startPlanCheckout } from "./hr-plan.server";
 import { verifyHrPlan } from "./hr-plan.functions";
 
 const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200, headers: { "Content-Type": "application/json" } });
 beforeEach(() => {
-  state.paid = []; state.pending = null; state.provider = null; state.writes = [];
+  state.paid = []; state.freeAccess = false; state.pending = null; state.provider = null; state.writes = [];
   state.db = createClient("https://agency.example.test", "public-test-key", { global: { fetch: async (url, init) => {
     const address = String(url);
     if (init?.body) { const row = JSON.parse(String(init.body)) as Record<string, unknown>; state.writes.push(row); return json([{ ...row, id: payment }]); }
     if (address.includes("hr_plan_payments")) return json(address.includes("select=*") ? state.pending : state.paid);
     if (address.includes("hr_members")) return json(null);
-    if (address.includes("hr_agencies")) return json({ partner_id: agency, active: true });
+    if (address.includes("hr_agencies")) return json({ partner_id: agency, active: true, free_access: state.freeAccess });
     return json({ id: agency });
   } } });
   // Stand-in for Paystack's own record of the payment.
@@ -42,7 +44,7 @@ afterEach(() => { vi.unstubAllGlobals(); });
 const fee = { employee_id: agency, period: "2026-12-01", salary: 2000, percentage: 10, paid: 0, collection_months: 1, agreement: "Agreed.", notes: "" };
 const waiting = { id: payment, partner_id: agency, reference, status: "pending", amount: 600, currency: "GHS" };
 
-describe("An agency's workspace works only while its GHS 600 monthly plan is paid", () => {
+describe("An agency's workspace requires a paid month or KnL-granted free access", () => {
   it("The owner of an agency that has never paid cannot record a salary fee", async () => {
     await expect(saveSalaryFee({ data: fee })).rejects.toThrow(/GHS 600/);
     expect(state.writes).toHaveLength(0);
@@ -56,6 +58,17 @@ describe("An agency's workspace works only while its GHS 600 monthly plan is pai
     state.paid = [{ status: "paid", active_until: new Date(Date.now() + DAY).toISOString() }];
     await saveSalaryFee({ data: fee });
     expect(state.writes).toHaveLength(1);
+  });
+  it("An agency with ongoing free access can use HR tools without a paid month", async () => {
+    state.freeAccess = true;
+    await saveSalaryFee({ data: fee });
+    expect(state.writes).toHaveLength(1);
+  });
+  it("An agency with free access cannot accidentally start a paid checkout", async () => {
+    state.freeAccess = true;
+    await expect(startPlanCheckout(agency, agency, "owner@agency.example", "https://agency.example.test/hr"))
+      .rejects.toThrow(/free access from KnL/i);
+    expect(state.writes).toHaveLength(0);
   });
   it("A Mobile Money payment of GHS 100 does not switch the workspace on", async () => {
     state.pending = waiting; state.provider = { status: "success", amount: 10000, currency: "GHS" };

@@ -6,13 +6,22 @@ export async function agencyPlanUntil(partnerId: string): Promise<string | null>
   if (error) throw new Error("Could not check your agency's monthly plan. Try again.");
   return planActiveUntil(data ?? []);
 }
+export async function agencyFreeAccess(partnerId: string): Promise<boolean> {
+  const { data, error } = await (await db()).from("hr_agencies").select("free_access").eq("partner_id", partnerId).maybeSingle();
+  if (error || !data) throw new Error("Could not check your agency's free access. Try again.");
+  return data.free_access;
+}
+export async function agencyPlanActive(partnerId: string): Promise<boolean> {
+  if (await agencyFreeAccess(partnerId)) return true;
+  return Boolean(await agencyPlanUntil(partnerId));
+}
 export async function agencyPlan(partnerId: string): Promise<HrPlan> {
-  const until = await agencyPlanUntil(partnerId);
-  return { active: Boolean(until), until, price: HR_PLAN_PRICE };
+  const [until, free] = await Promise.all([agencyPlanUntil(partnerId), agencyFreeAccess(partnerId)]);
+  return { active: free || Boolean(until), free, until, price: HR_PLAN_PRICE };
 }
 /** Every agency tool calls this: nothing works until the month is paid. */
 export async function assertAgencyPlan(partnerId: string) {
-  if (!(await agencyPlanUntil(partnerId))) throw new Error(HR_PLAN_LOCKED);
+  if (!(await agencyPlanActive(partnerId))) throw new Error(HR_PLAN_LOCKED);
 }
 /** Who is asking, without requiring a paid plan (used to show and pay the plan itself). */
 export async function planScope(userId: string) {
@@ -24,6 +33,7 @@ export async function planScope(userId: string) {
   return { partnerId: ag.data.partner_id as string, owner: true };
 }
 export async function startPlanCheckout(partnerId: string, userId: string, email: string, callback: string) {
+  if (await agencyFreeAccess(partnerId)) throw new Error("Your agency has free access from KnL. No payment is due.");
   const { getPaystackSecret } = await import("@/lib/paystack-keys.server");
   const secret = await getPaystackSecret();
   if (!secret) throw new Error("Mobile Money payments aren't set up yet. Contact KnL.");

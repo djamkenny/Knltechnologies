@@ -2309,6 +2309,7 @@ export type Database = {
           brand_tagline: string | null
           created_at: string
           created_by: string | null
+          free_access: boolean
           owner_user_id: string
           partner_id: string
           screening_rules: string | null
@@ -2324,6 +2325,7 @@ export type Database = {
           brand_tagline?: string | null
           created_at?: string
           created_by?: string | null
+          free_access?: boolean
           owner_user_id: string
           partner_id: string
           screening_rules?: string | null
@@ -2338,6 +2340,7 @@ export type Database = {
           brand_tagline?: string | null
           created_at?: string
           created_by?: string | null
+          free_access?: boolean
           owner_user_id?: string
           partner_id?: string
           screening_rules?: string | null

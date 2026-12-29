@@ -35,7 +35,7 @@ export async function modulesForPartner(partnerId: string): Promise<ModuleSummar
   // Extra tools are unlocked by admin approval of a request (or automatically on a plan that includes them).
   const available = eligible.filter(x => !paid.includes(x) || requests[x] === 'approved' || ((subscription || partner.is_internal) && features.includes('content')));
   // An agency's recruitment tools need both KnL registration and a paid month.
-  const recruitOn = Boolean(bp.data?.active) && Boolean(await (await import('./hr-plan.server')).agencyPlanUntil(partnerId));
+  const recruitOn = Boolean(bp.data?.active) && await (await import('./hr-plan.server')).agencyPlanActive(partnerId);
   const availableFinal = available.filter(x => recruitOn || !(recruitModules as readonly string[]).includes(x));
   available.length = 0; available.push(...availableFinal);
   if (storeStatus === 'approved' && (subscription || partner.is_internal) && features.includes('store')) available.push('store');
