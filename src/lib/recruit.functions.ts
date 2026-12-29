@@ -3,7 +3,7 @@ import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { resolveTarget } from "@/lib/business.functions";
 import { inferCategory } from "@/lib/hr-matching";
-import { profileFromAnswers, profileKeys, candidateSchema, checkAnswers, clientSchema, employeeSchema, formSchema, jobSchema, type FormField } from "@/lib/recruit";
+import { profileFromAnswers, profileKeys, candidateSchema, checkAnswers, clientSchema, employeeSchema, formSchema, jobSchema, isPhotoUploadField, isPhotoUploadMimeType, photoUploadCount, type FormField } from "@/lib/recruit";
 import type { HrFeature } from "@/lib/hr";
 
 const UPLOAD_TYPES = ["application/pdf", "application/msword", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "image/jpeg", "image/png", "image/webp"];
@@ -147,12 +147,13 @@ export const submitPublicForm = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) => {
     if (!(d instanceof FormData)) throw new Error("Invalid form submission.");
     const base = z.object({ slug: z.string().regex(/^[a-z0-9]{6,20}$/), answers: z.record(z.string().max(40), z.string().max(4000)), website: z.string().max(200).optional() }).parse(JSON.parse(String(d.get("payload") ?? "{}")));
-    const files: Record<string, File> = {};
+    const files: Record<string, File[]> = {};
     for (const [k, v] of d.entries()) {
       if (!k.startsWith("file:") || !(v instanceof File) || v.size === 0) continue;
       if (v.size > 10 * 1024 * 1024) throw new Error("Each file must be under 10 MB.");
-      if (!UPLOAD_TYPES.includes(v.type)) throw new Error("Upload a PDF, Word document or image.");
-      files[k.slice(5)] = v;
+      const fieldId = k.slice(5);
+      if (!files[fieldId]) files[fieldId] = [];
+      files[fieldId].push(v);
     }
     return { ...base, files };
   })
@@ -162,24 +163,39 @@ export const submitPublicForm = createServerFn({ method: "POST" })
     const f = await db.from("recruit_forms").select("id,kind,fields,active,partner_id,job_id").eq("slug", data.slug).maybeSingle();
     if (!f.data || !f.data.active) return { ok: false as const, error: "This form is no longer accepting responses." };
     const fields = f.data.fields as FormField[];
-    const fileFields = fields.filter((x) => x.type === "file" && data.files[x.id]);
+    for (const x of fields) {
+      if (x.type !== "file") continue;
+      const incoming = data.files[x.id] ?? [];
+      if (isPhotoUploadField(x)) {
+        const count = photoUploadCount(x);
+        if ((x.required || incoming.length > 0) && incoming.length !== count) return { ok: false as const, error: `Upload exactly ${count} ${count === 1 ? "photo" : "photos"} for ${x.label}.` };
+        if (incoming.some((file) => !isPhotoUploadMimeType(file.type))) return { ok: false as const, error: `${x.label} must be PNG, JPG or JPEG images.` };
+      } else {
+        if (incoming.length > 1) return { ok: false as const, error: `Upload one file for ${x.label}.` };
+        if (incoming.some((file) => !UPLOAD_TYPES.includes(file.type))) return { ok: false as const, error: "Upload a PDF, Word document or supported image." };
+      }
+    }
+    const fileFields = fields.filter((x) => x.type === "file" && (data.files[x.id]?.length ?? 0) > 0);
     const raw: Record<string, string> = { ...data.answers };
-    for (const x of fields) if (x.type === "file") { const fl = data.files[x.id]; if (fl) raw[x.id] = fl.name; else delete raw[x.id]; }
+    for (const x of fields) if (x.type === "file") { const incoming = data.files[x.id] ?? []; if (incoming.length) raw[x.id] = incoming.map((file) => file.name).join(", "); else delete raw[x.id]; }
     const chk = checkAnswers(fields, raw);
     if (!chk.ok) return { ok: false as const, error: chk.error };
     const a = chk.answers;
     const uploaded: { field: FormField; path: string; name: string; file: File }[] = [];
     for (const x of fileFields) {
-      const file = data.files[x.id]!;
-      const name = file.name.replace(/[^a-zA-Z0-9._ -]/g, "_").slice(0, 150) || "document";
-      const path = `${f.data.partner_id}/forms/${crypto.randomUUID()}/${name}`;
-      const up = await db.storage.from("hr-documents").upload(path, await file.arrayBuffer(), { contentType: file.type, upsert: false });
-      if (up.error) { if (uploaded.length) await db.storage.from("hr-documents").remove(uploaded.map((u) => u.path)); return { ok: false as const, error: `Could not upload ${x.label}. Please try again.` }; }
-      uploaded.push({ field: x, path, name, file });
-      a[x.id] = `File: ${name}`;
+      const names: string[] = [];
+      for (const file of data.files[x.id] ?? []) {
+        const name = file.name.replace(/[^a-zA-Z0-9._ -]/g, "_").slice(0, 150) || "document";
+        const path = `${f.data.partner_id}/forms/${crypto.randomUUID()}/${name}`;
+        const up = await db.storage.from("hr-documents").upload(path, await file.arrayBuffer(), { contentType: file.type, upsert: false });
+        if (up.error) { if (uploaded.length) await db.storage.from("hr-documents").remove(uploaded.map((u) => u.path)); return { ok: false as const, error: `Could not upload ${x.label}. Please try again.` }; }
+        uploaded.push({ field: x, path, name, file });
+        names.push(name);
+      }
+      a[x.id] = `File: ${names.join(", ")}`;
     }
     const r = await db.from("recruit_form_responses").insert({ partner_id: f.data.partner_id, form_id: f.data.id, answers: a }).select("id").single();
-    if (r.error) return { ok: false as const, error: "Could not send your response. Please try again." };
+    if (r.error) { if (uploaded.length) await db.storage.from("hr-documents").remove(uploaded.map((u) => u.path)); return { ok: false as const, error: "Could not send your response. Please try again." }; }
     if (f.data.kind === "application" && a["name"]) {
       const extra = Object.entries(a).filter(([k]) => !["name", "email", "phone", "skills", "experience", ...profileKeys].includes(k)).map(([k, v]) => `${k}: ${v}`).join("\n");
       const profile = profileFromAnswers(a);

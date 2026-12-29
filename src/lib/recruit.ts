@@ -27,6 +27,16 @@ export const employeeSchema = z.object({ id: z.string().uuid().optional(), candi
 export const formFieldSchema = z.object({ id: z.string().regex(/^[a-z0-9_]{1,40}$/), label: t(120).min(1), type: z.enum(fieldTypes), required: z.boolean().default(false), options: z.array(t(80)).max(30).optional() });
 export const formSchema = z.object({ id: z.string().uuid().optional(), title: t(150).min(1, "Add a form title"), description: opt(1000), kind: z.enum(["application", "client", "general"]), job_id: id, active: z.boolean().default(true), fields: z.array(formFieldSchema).min(1).max(40) });
 export type FormField = z.infer<typeof formFieldSchema>;
+export const photoUploadMimeTypes = ["image/png", "image/jpeg"] as const;
+export function isPhotoUploadField(field: Pick<FormField, "id" | "label" | "type">) {
+  return field.type === "file" && /(?:photos?|pictures?|headshots?)/i.test(`${field.id} ${field.label}`);
+}
+export function photoUploadCount(field: Pick<FormField, "label">) {
+  return /\b(?:two|2)\b/i.test(field.label) ? 2 : 1;
+}
+export function isPhotoUploadMimeType(type: string) {
+  return (photoUploadMimeTypes as readonly string[]).includes(type);
+}
 
 export const formTemplates: Record<string, FormField[]> = {
   application: [
