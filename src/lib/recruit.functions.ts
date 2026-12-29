@@ -4,39 +4,72 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { resolveTarget } from "@/lib/business.functions";
 import { inferCategory } from "@/lib/hr-matching";
 import { profileFromAnswers, profileKeys, candidateSchema, checkAnswers, clientSchema, employeeSchema, formSchema, jobSchema, type FormField } from "@/lib/recruit";
+import type { HrFeature } from "@/lib/hr";
 
 const UPLOAD_TYPES = ["application/pdf", "application/msword", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "image/jpeg", "image/png", "image/webp"];
 const tables = { clients: "recruit_clients", jobs: "recruit_jobs", candidates: "recruit_candidates", employees: "recruit_employees", forms: "recruit_forms" } as const;
 type Entity = keyof typeof tables;
 const schemas = { clients: clientSchema, jobs: jobSchema, candidates: candidateSchema, employees: employeeSchema, forms: formSchema };
 const entity = z.enum(["clients", "jobs", "candidates", "employees", "forms"]);
+const recruitDataFeatures = ["rclients", "candidates", "workforce", "forms", "hiring", "documents", "fees"] as const;
+export type RecruitDataFeature = (typeof recruitDataFeatures)[number];
+type RecruitDataKey = "clients" | "jobs" | "candidates" | "employees" | "forms" | "responses";
+const allRecruitDataKeys: RecruitDataKey[] = ["clients", "jobs", "candidates", "employees", "forms", "responses"];
+const recruitDataByFeature: Record<RecruitDataFeature, RecruitDataKey[]> = {
+  rclients: ["clients", "jobs", "candidates", "employees"],
+  candidates: ["clients", "jobs", "candidates", "forms", "responses"],
+  workforce: ["clients", "jobs", "employees"],
+  forms: ["jobs", "forms", "responses"],
+  hiring: ["clients", "candidates", "employees"],
+  documents: ["clients", "candidates", "employees"],
+  fees: ["clients", "employees"],
+};
+const entityFeatures: Record<Entity, RecruitDataFeature> = {
+  clients: "rclients",
+  jobs: "rclients",
+  candidates: "candidates",
+  employees: "workforce",
+  forms: "forms",
+};
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-async function partner(sb: any, userId: string) {
+async function partner(sb: any, userId: string, feature?: RecruitDataFeature) {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  const seat = await supabaseAdmin.from("hr_members").select("partner_id,role,active").eq("user_id", userId).maybeSingle();
-  if (seat.data) { if (seat.data.active && seat.data.role === "recruiter") { await (await import("./hr-plan.server")).assertAgencyPlan(seat.data.partner_id as string); return seat.data.partner_id as string; } throw new Error("You don't have access to agency records."); }
+  const seat = await supabaseAdmin.from("hr_members").select("partner_id").eq("user_id", userId).maybeSingle();
+  const agencyOwner = await supabaseAdmin.from("hr_agencies").select("partner_id").eq("owner_user_id", userId).maybeSingle();
+  if (seat.data || agencyOwner.data) {
+    if (seat.data && !feature) throw new Error("Open an enabled HR page to load agency records.");
+    const scope = await (await import("./hr-operations.server")).operationsScope(userId, (feature ?? "candidates") as HrFeature);
+    return { partnerId: scope.partnerId, db: scope.db };
+  }
   const { assertUserModule } = await import("./business-modules.server");
   const t = await resolveTarget(sb, userId, {});
-  await Promise.any(["rclients", "candidates", "workforce", "forms"].map((k) => assertUserModule(sb, userId, k as never))).catch(() => { throw new Error("Turn on the recruitment tools in Settings first."); });
-  return t.partnerId as string;
+  const moduleForFeature = feature === "rclients" || feature === "candidates" || feature === "workforce" || feature === "forms" ? feature : null;
+  if (moduleForFeature) await assertUserModule(sb, userId, moduleForFeature as never);
+  else await Promise.any(["rclients", "candidates", "workforce", "forms"].map((k) => assertUserModule(sb, userId, k as never))).catch(() => { throw new Error("Turn on the recruitment tools in Settings first."); });
+  return { partnerId: t.partnerId as string, db: sb };
 }
 
 export const getRecruitData = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .handler(async ({ context }) => {
+  .inputValidator((d: unknown) => z.object({ feature: z.enum(recruitDataFeatures).optional() }).optional().parse(d) ?? {})
+  .handler(async ({ data, context }) => {
     const sb = context.supabase;
-    const pid = await partner(sb, context.userId);
-    const q = (t: string, cols = "*") => sb.from(t as never).select(cols).eq("partner_id", pid).order("created_at", { ascending: false }).limit(1000);
+    const scope = await partner(sb, context.userId, data.feature);
+    const d = scope.db;
+    const visible = new Set(data.feature ? recruitDataByFeature[data.feature] : allRecruitDataKeys);
+    const q = (t: string, cols = "*") => d.from(t as never).select(cols).eq("partner_id", scope.partnerId).order("created_at", { ascending: false }).limit(1000);
     const [clients, jobs, candidates, employees, forms, responses] = await Promise.all([q(tables.clients), q(tables.jobs), q(tables.candidates), q(tables.employees), q(tables.forms), q("recruit_form_responses", "id,form_id,answers,created_at")]);
     for (const r of [clients, jobs, candidates, employees, forms, responses]) if (r.error) throw new Error("Could not load your recruitment records.");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const agency = (await supabaseAdmin.from("hr_agencies").select("owner_user_id,auto_screen_system,auto_screen_ai").eq("partner_id", pid).maybeSingle()).data;
+    const agency = visible.has("candidates") || visible.has("clients")
+      ? (await supabaseAdmin.from("hr_agencies").select("owner_user_id,auto_screen_system,auto_screen_ai").eq("partner_id", scope.partnerId).maybeSingle()).data
+      : null;
     /* eslint-disable @typescript-eslint/no-explicit-any */
     return {
-      clients: (clients.data ?? []) as any[], jobs: (jobs.data ?? []) as any[], candidates: (candidates.data ?? []) as any[],
-      employees: (employees.data ?? []) as any[], forms: (forms.data ?? []) as any[],
-      responses: (responses.data ?? []) as { id: string; form_id: string; answers: Record<string, string>; created_at: string }[],
+      clients: (visible.has("clients") ? clients.data ?? [] : []) as any[], jobs: (visible.has("jobs") ? jobs.data ?? [] : []) as any[], candidates: (visible.has("candidates") ? candidates.data ?? [] : []) as any[],
+      employees: (visible.has("employees") ? employees.data ?? [] : []) as any[], forms: (visible.has("forms") ? forms.data ?? [] : []) as any[],
+      responses: (visible.has("responses") ? responses.data ?? [] : []) as { id: string; form_id: string; answers: Record<string, string>; created_at: string }[],
       screening: { system: agency?.auto_screen_system ?? true, ai: agency?.auto_screen_ai ?? false, owner: !!agency && agency.owner_user_id === context.userId, agency: !!agency },
     } as { screening: { system: boolean; ai: boolean; owner: boolean; agency: boolean }; clients: Rec[]; jobs: Rec[]; candidates: Rec[]; employees: Rec[]; forms: Rec[]; responses: { id: string; form_id: string; answers: Record<string, string>; created_at: string }[] };
   });
@@ -52,11 +85,13 @@ export const saveRecruit = createServerFn({ method: "POST" })
   })
   .handler(async ({ data, context }) => {
     const sb = context.supabase;
-    const pid = await partner(sb, context.userId);
+    const scope = await partner(sb, context.userId, entityFeatures[data.entity]);
+    const db = scope.db;
+    const pid = scope.partnerId;
     const { id, ...v } = data.values;
     const row: Record<string, unknown> = { ...v, partner_id: pid };
     if (data.entity === "forms" && !id) row["slug"] = crypto.randomUUID().replace(/-/g, "").slice(0, 10);
-    const tb = sb.from(tables[data.entity] as never);
+    const tb = db.from(tables[data.entity] as never);
     const r = id ? await tb.update(row as never).eq("id", id).eq("partner_id", pid).select("id").single() : await tb.insert(row as never).select("id").single();
     if (r.error) throw new Error("Could not save. Please check the details and try again.");
     return { id: (r.data as { id: string }).id };
@@ -67,9 +102,12 @@ export const deleteRecruit = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) => z.object({ entity: z.enum(["clients", "jobs", "candidates", "employees", "forms", "responses"]), id: z.string().uuid() }).parse(d))
   .handler(async ({ data, context }) => {
     const sb = context.supabase;
-    const pid = await partner(sb, context.userId);
+    const feature = data.entity === "responses" ? "forms" : entityFeatures[data.entity];
+    const scope = await partner(sb, context.userId, feature);
+    const db = scope.db;
+    const pid = scope.partnerId;
     const t = data.entity === "responses" ? "recruit_form_responses" : tables[data.entity];
-    const r = await sb.from(t as never).delete().eq("id", data.id).eq("partner_id", pid);
+    const r = await db.from(t as never).delete().eq("id", data.id).eq("partner_id", pid);
     if (r.error) throw new Error("Could not delete this record.");
     return { ok: true };
   });
@@ -80,13 +118,15 @@ export const hireCandidate = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) => z.object({ id: z.string().uuid(), start_date: z.string().max(10).optional(), pay_rate: z.coerce.number().min(0).optional(), bill_rate: z.coerce.number().min(0).optional() }).parse(d))
   .handler(async ({ data, context }) => {
     const sb = context.supabase;
-    const pid = await partner(sb, context.userId);
-    const c = await sb.from("recruit_candidates").select("*").eq("id", data.id).eq("partner_id", pid).maybeSingle();
+    const scope = await partner(sb, context.userId, "candidates");
+    const db = scope.db;
+    const pid = scope.partnerId;
+    const c = await db.from("recruit_candidates").select("*").eq("id", data.id).eq("partner_id", pid).maybeSingle();
     if (!c.data) throw new Error("Candidate not found.");
-    const job = c.data.job_id ? (await sb.from("recruit_jobs").select("title,client_id").eq("id", c.data.job_id).maybeSingle()).data : null;
-    const e = await sb.from("recruit_employees").insert({ partner_id: pid, candidate_id: c.data.id, job_id: c.data.job_id, client_id: job?.client_id ?? null, name: c.data.name, email: c.data.email, phone: c.data.phone, role: job?.title ?? null, start_date: data.start_date || new Date().toISOString().slice(0, 10), pay_rate: data.pay_rate ?? null, bill_rate: data.bill_rate ?? null });
+    const job = c.data.job_id ? (await db.from("recruit_jobs").select("title,client_id").eq("id", c.data.job_id).eq("partner_id", pid).maybeSingle()).data : null;
+    const e = await db.from("recruit_employees").insert({ partner_id: pid, candidate_id: c.data.id, job_id: c.data.job_id, client_id: job?.client_id ?? null, name: c.data.name, email: c.data.email, phone: c.data.phone, role: job?.title ?? null, start_date: data.start_date || new Date().toISOString().slice(0, 10), pay_rate: data.pay_rate ?? null, bill_rate: data.bill_rate ?? null });
     if (e.error) throw new Error("Could not create the employee record.");
-    await sb.from("recruit_candidates").update({ stage: "placed" }).eq("id", c.data.id);
+    await db.from("recruit_candidates").update({ stage: "placed" }).eq("id", c.data.id).eq("partner_id", pid);
     return { ok: true };
   });
 

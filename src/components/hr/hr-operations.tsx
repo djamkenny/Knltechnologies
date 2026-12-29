@@ -4,19 +4,19 @@ import { useServerFn } from '@tanstack/react-start';
 import { toast } from 'sonner';
 import { CalendarDays, Download, FileText, Plus, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { getRecruitData } from '@/lib/recruit.functions';
+import { getRecruitData, type RecruitDataFeature } from '@/lib/recruit.functions';
 import { getHiringOperations, saveHiringEvent, listAgencyDocuments, uploadAgencyDocument, downloadAgencyDocument, deleteAgencyDocument, getSalaryFees, saveSalaryFee } from '@/lib/hr-operations.functions';
 import { RecordAssignment, type HrHome } from '@/components/hr/hr-assignments';
 const input='mt-1 h-10 w-full rounded-md border border-shop-line bg-shop-surface px-3 text-sm';
 const box='rounded-xl border border-shop-line bg-shop-surface p-4 sm:p-5';
 const money=(v:number|string|null)=>`GH₵ ${Number(v).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2})}`;
-function useRecords(){const get=useServerFn(getRecruitData);return useQuery({queryKey:['recruit'],queryFn:()=>get()});}
+function useRecords(feature:Extract<RecruitDataFeature,'hiring'|'documents'|'fees'>){const get=useServerFn(getRecruitData);return useQuery({queryKey:['recruit',feature],queryFn:()=>get({data:{feature}})});}
 function Heading({title,children}:{title:string;children:React.ReactNode}){return <header className="mb-5"><p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-shop-muted">Agency operations</p><h1 className="mt-1 font-shop-display text-3xl font-bold">{title}</h1><p className="mt-2 max-w-3xl text-sm text-shop-muted">{children}</p></header>;}
 function DownloadCsv({name,rows}:{name:string;rows:unknown[][]}){return <Button variant="outline" onClick={()=>{const csv=rows.map(r=>r.map(v=>`"${String(v??'').replace(/"/g,'""')}"`).join(',')).join('\r\n');const u=URL.createObjectURL(new Blob(['\ufeff',csv],{type:'text/csv;charset=utf-8'}));const a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),30000);}}><Download className="size-4"/>Download records</Button>;}
 function Notice({error}:{error:unknown}){return error?<p role="alert" className="my-3 text-sm text-destructive">{error instanceof Error?error.message:'Could not load records.'}</p>:null;}
 function Modal({title,children,onClose}:{title:string;children:React.ReactNode;onClose:()=>void}){return <div role="dialog" aria-label={title} className="fixed inset-0 z-50 grid place-items-center bg-black/50 p-3"><div className={`${box} max-h-[90vh] w-full max-w-2xl overflow-y-auto`}><div className="mb-4 flex items-center justify-between"><h2 className="text-xl font-semibold">{title}</h2><Button variant="ghost" onClick={onClose}>Close</Button></div>{children}</div></div>;}
 export function HiringDesk(){
- const records=useRecords(),get=useServerFn(getHiringOperations),save=useServerFn(saveHiringEvent),qc=useQueryClient();const q=useQuery({queryKey:['hr-hiring'],queryFn:()=>get()});
+ const records=useRecords('hiring'),get=useServerFn(getHiringOperations),save=useServerFn(saveHiringEvent),qc=useQueryClient();const q=useQuery({queryKey:['hr-hiring'],queryFn:()=>get()});
  type Event=NonNullable<typeof q.data>['events'][number];const [edit,setEdit]=useState<Event|null|undefined>(undefined);const [selected,setSelected]=useState('all');
  const mutation=useMutation({mutationFn:save,onSuccess:async()=>{await qc.invalidateQueries({queryKey:['hr-hiring']});setEdit(undefined);toast.success('Appointment saved.');},onError:(e)=>toast.error(e.message)});
  const events=q.data?.events??[],d=records.data;const name=(id:string)=>d?.candidates.find(c=>c.id===id)?.name??'Candidate';const company=(id:string|null)=>d?.clients.find(c=>c.id===id)?.name??'Agency screening';
@@ -39,7 +39,7 @@ export function HiringDesk(){
 }
 function localDate(s:string){const date=new Date(s);return new Date(date.getTime()-date.getTimezoneOffset()*60000).toISOString().slice(0,16);}
 export function AgencyDocuments({owner,home}:{owner:boolean;home?:HrHome|undefined}){
- const records=useRecords(),get=useServerFn(listAgencyDocuments),up=useServerFn(uploadAgencyDocument),download=useServerFn(downloadAgencyDocument),del=useServerFn(deleteAgencyDocument),qc=useQueryClient();const q=useQuery({queryKey:['hr-documents'],queryFn:()=>get()});const [entity,setEntity]=useState<'clients'|'candidates'|'employees'>('clients'),[record,setRecord]=useState(''),[form,setForm]=useState(false);
+ const records=useRecords('documents'),get=useServerFn(listAgencyDocuments),up=useServerFn(uploadAgencyDocument),download=useServerFn(downloadAgencyDocument),del=useServerFn(deleteAgencyDocument),qc=useQueryClient();const q=useQuery({queryKey:['hr-documents'],queryFn:()=>get()});const [entity,setEntity]=useState<'clients'|'candidates'|'employees'>('clients'),[record,setRecord]=useState(''),[form,setForm]=useState(false);
  const mutation=useMutation({mutationFn:up,onSuccess:async()=>{await qc.invalidateQueries({queryKey:['hr-documents']});setForm(false);toast.success('Document uploaded.');},onError:e=>toast.error(e.message)});
  const remove=useMutation({mutationFn:del,onSuccess:()=>qc.invalidateQueries({queryKey:['hr-documents']}),onError:e=>toast.error(e.message)});
  const dl=useMutation({mutationFn:download,onSuccess:r=>{window.location.assign(r.url);},onError:e=>toast.error(e.message)});
@@ -54,7 +54,7 @@ export function AgencyDocuments({owner,home}:{owner:boolean;home?:HrHome|undefin
  </section>;
 }
 export function SalaryFees(){
- const records=useRecords(),get=useServerFn(getSalaryFees),save=useServerFn(saveSalaryFee),qc=useQueryClient();const q=useQuery({queryKey:['hr-fees'],queryFn:()=>get()});type Fee=NonNullable<typeof q.data>[number];const [edit,setEdit]=useState<Fee|null|undefined>(undefined);const [salary,setSalary]=useState(0),[percent,setPercent]=useState(0),[months,setMonths]=useState(1);
+ const records=useRecords('fees'),get=useServerFn(getSalaryFees),save=useServerFn(saveSalaryFee),qc=useQueryClient();const q=useQuery({queryKey:['hr-fees'],queryFn:()=>get()});type Fee=NonNullable<typeof q.data>[number];const [edit,setEdit]=useState<Fee|null|undefined>(undefined);const [salary,setSalary]=useState(0),[percent,setPercent]=useState(0),[months,setMonths]=useState(1);
  const mutation=useMutation({mutationFn:save,onSuccess:async()=>{await qc.invalidateQueries({queryKey:['hr-fees']});setEdit(undefined);toast.success('Fee record saved.');},onError:e=>toast.error(e.message)});
  const fees=q.data??[],d=records.data;const amount=Math.round(salary*percent)/100;const open=(f:Fee|null)=>{setEdit(f);setSalary(Number(f?.salary??0));setPercent(Number(f?.percentage??0));setMonths(f?.collection_months??1);};
  const name=(id:string)=>d?.employees.find(e=>e.id===id)?.name??'Employee';const company=(id:string)=>d?.clients.find(c=>c.id===d.employees.find(e=>e.id===id)?.client_id)?.name??'No company';

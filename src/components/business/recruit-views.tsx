@@ -20,9 +20,9 @@ const inp = "h-10 w-full rounded-md border border-shop-line bg-shop-surface px-3
 const ghs = (n: unknown) => (n === null || n === undefined || n === "" ? "—" : `GH₵ ${Number(n).toLocaleString()}`);
 const cardCls = "rounded-lg border border-shop-line bg-shop-surface p-3 sm:p-5";
 
-function useRecruit() {
+function useRecruit(feature: M) {
   const get = useServerFn(getRecruitData);
-  return useQuery({ queryKey: ["recruit"], queryFn: () => get() });
+  return useQuery({ queryKey: ["recruit", feature], queryFn: () => get({ data: { feature } }) });
 }
 function useActions() {
   const qc = useQueryClient();
@@ -74,7 +74,7 @@ const RowActions = ({ onEdit, onDelete, extra }: { onEdit: () => void; onDelete:
 const Pill = ({ children, tone = "muted" }: { children: React.ReactNode; tone?: "good" | "warn" | "muted" }) => <span className={cn("inline-block rounded-full border px-2 py-0.5 text-[11px] font-semibold", tone === "good" ? "border-tier1/40 bg-tier1/10 text-tier1" : tone === "warn" ? "border-tier2/40 bg-tier2/10 text-tier2" : "border-shop-line text-shop-muted")}>{children}</span>;
 
 export function RecruitView({ m, hr, onAddons }: { m: M; hr?: HrHome | undefined; onAddons?: (() => void) | undefined }) {
-  const q = useRecruit();
+  const q = useRecruit(m);
   if (q.isLoading) return <div className={cardCls}><p className="text-sm text-shop-muted">Loading…</p></div>;
   if (q.error || !q.data) return <div className={cardCls}><p className="text-sm text-destructive">{q.error instanceof Error ? q.error.message : "Could not load."}</p></div>;
   if (m === "rclients") return <ClientsJobs d={q.data} hr={hr} />;

@@ -13,10 +13,35 @@ auth domain.
 
 This workspace does not use the main Oasis/KnL Supabase project or credentials.
 
-## Netlify deployment
+## Team feature access
 
-- Build command: `npm run build`
-- Publish directory: `dist`
-- Production domain: `https://hr.careeredupersonnel.com`
-- Configure the Supabase URL, publishable key and service role key as Netlify environment variables.
-- Add `hr.careeredupersonnel.com` as a custom domain in the Netlify site.
+Agency owners grant pages to each login from **Team & Logins → Features**.
+Recruiters and employees can load agency records only through pages enabled for
+their account; those records stay scoped to their agency.
+
+## Cloudflare Workers deployment
+
+The Wrangler configuration deploys this app to the existing `knltechnologies`
+Worker. For Cloudflare Builds, use `npm run build` as the build command and
+`npx wrangler deploy` as the deploy command. For a local deploy, run
+`npm run deploy`.
+
+Configure the following values for the `knltechnologies` Worker:
+
+- **Build variables:** `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY`.
+  These are read while building the browser bundle.
+- **Worker runtime variables/secrets:** `SUPABASE_URL`,
+  `SUPABASE_PUBLISHABLE_KEY`, and `SUPABASE_SERVICE_ROLE_KEY`. Add
+  `PUBLIC_APP_URL=https://hr.careeredupersonnel.com` as well.
+- Mark `SUPABASE_SERVICE_ROLE_KEY` as a secret. Never use it in a `VITE_*`
+  variable.
+
+In the Cloudflare dashboard, select **Workers & Pages → knltechnologies →
+Settings → Variables and Secrets** to configure runtime values. Save the
+variables and redeploy the Worker after changing them.
+
+Verify that `hr.careeredupersonnel.com` is attached to the `knltechnologies`
+Worker.
+
+Set the Supabase Auth **Site URL** to `https://hr.careeredupersonnel.com` and
+allow the matching redirect URLs for that domain.

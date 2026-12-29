@@ -46,3 +46,10 @@ export function memberFeatures(role: "recruiter" | "employee", saved: string[] |
   const keys = hrMemberFeatures.map((f) => f.key as string);
   return (saved ?? hrDefaultFeatures[role]).filter((k): k is HrFeature => keys.includes(k));
 }
+export function memberHasFeature(
+  role: "recruiter" | "employee",
+  saved: string[] | null | undefined,
+  feature: HrFeature,
+): boolean {
+  return memberFeatures(role, saved).includes(feature);
+}
