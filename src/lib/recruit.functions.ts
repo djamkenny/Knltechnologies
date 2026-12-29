@@ -182,6 +182,20 @@ export const submitPublicForm = createServerFn({ method: "POST" })
     if (!chk.ok) return { ok: false as const, error: chk.error };
     const a = chk.answers;
     const uploaded: { field: FormField; path: string; name: string; file: File }[] = [];
+    const cleanupSubmission = async (responseId?: string, candidateId?: string) => {
+      if (candidateId) {
+        const candidateDelete = await db.from("recruit_candidates").delete().eq("id", candidateId);
+        if (candidateDelete.error) console.error("Could not roll back public form candidate.", candidateDelete.error.message);
+      }
+      if (responseId) {
+        const responseDelete = await db.from("recruit_form_responses").delete().eq("id", responseId);
+        if (responseDelete.error) console.error("Could not roll back public form response.", responseDelete.error.message);
+      }
+      if (uploaded.length) {
+        const storageDelete = await db.storage.from("hr-documents").remove(uploaded.map((u) => u.path));
+        if (storageDelete.error) console.error("Could not roll back public form uploads.", storageDelete.error.message);
+      }
+    };
     for (const x of fileFields) {
       const names: string[] = [];
       for (const file of data.files[x.id] ?? []) {
@@ -194,7 +208,7 @@ export const submitPublicForm = createServerFn({ method: "POST" })
             statusCode: up.error.statusCode,
             message: up.error.message,
           });
-          if (uploaded.length) await db.storage.from("hr-documents").remove(uploaded.map((u) => u.path));
+          await cleanupSubmission();
           return { ok: false as const, error: `Could not upload ${x.label}. Please try again.` };
         }
         uploaded.push({ field: x, path, name, file });
@@ -203,7 +217,11 @@ export const submitPublicForm = createServerFn({ method: "POST" })
       a[x.id] = `File: ${names.join(", ")}`;
     }
     const r = await db.from("recruit_form_responses").insert({ partner_id: f.data.partner_id, form_id: f.data.id, answers: a }).select("id").single();
-    if (r.error) { if (uploaded.length) await db.storage.from("hr-documents").remove(uploaded.map((u) => u.path)); return { ok: false as const, error: "Could not send your response. Please try again." }; }
+    if (r.error || !r.data) {
+      console.error("Could not save public form response.", r.error?.message ?? "No response row returned.");
+      await cleanupSubmission();
+      return { ok: false as const, error: "Could not send your response. Please try again." };
+    }
     if (f.data.kind === "application" && a["name"]) {
       const extra = Object.entries(a).filter(([k]) => !["name", "email", "phone", "skills", "experience", ...profileKeys].includes(k)).map(([k, v]) => `${k}: ${v}`).join("\n");
       const profile = profileFromAnswers(a);
@@ -213,12 +231,34 @@ export const submitPublicForm = createServerFn({ method: "POST" })
         if (ag.data?.auto_screen_system ?? true) profile.job_category = job.data?.category || inferCategory(job.data?.title) || inferCategory(a["skills"]);
       }
       const c = await db.from("recruit_candidates").insert({ partner_id: f.data.partner_id, job_id: f.data.job_id, name: a["name"], email: a["email"] ?? null, phone: a["phone"] ?? null, skills: a["skills"] ?? null, experience: a["experience"] ?? null, source: "Online form", notes: extra || null, response_id: r.data.id, ...profile }).select("id").single();
-      const owner = uploaded.length ? await db.from("hr_agencies").select("owner_user_id").eq("partner_id", f.data.partner_id).maybeSingle() : null;
-      if (c.data && owner?.data && uploaded.length) await db.from("hr_documents").insert(uploaded.map((u) => ({ partner_id: f.data!.partner_id, entity: "candidates", record_id: c.data.id, category: /photo|picture|headshot/i.test(u.field.id + u.field.label) && u.file.type.startsWith("image/") ? "Photo" : /cv|resume/i.test(u.field.id + u.field.label) ? "CV" : u.field.label.slice(0, 80), name: u.name, path: u.path, mime_type: u.file.type, size_bytes: u.file.size, uploaded_by: owner.data!.owner_user_id })));
+      if (c.error || !c.data) {
+        console.error("Could not create candidate from public form.", c.error?.message ?? "No candidate row returned.");
+        await cleanupSubmission(r.data.id);
+        return { ok: false as const, error: "Could not save your application. Please try again." };
+      }
+      if (uploaded.length) {
+        const owner = await db.from("hr_agencies").select("owner_user_id").eq("partner_id", f.data.partner_id).maybeSingle();
+        if (owner.error || !owner.data) {
+          console.error("Could not find owner for public form uploads.", owner.error?.message ?? "No agency owner found.");
+          await cleanupSubmission(r.data.id, c.data.id);
+          return { ok: false as const, error: "Could not save your application files. Please try again." };
+        }
+        const documentInsert = await db.from("hr_documents").insert(uploaded.map((u) => ({ partner_id: f.data!.partner_id, entity: "candidates", record_id: c.data!.id, category: /photo|picture|headshot/i.test(u.field.id + u.field.label) && u.file.type.startsWith("image/") ? "Photo" : /cv|resume/i.test(u.field.id + u.field.label) ? "CV" : u.field.label.slice(0, 80), name: u.name, path: u.path, mime_type: u.file.type, size_bytes: u.file.size, uploaded_by: owner.data!.owner_user_id })));
+        if (documentInsert.error) {
+          console.error("Could not save public form upload records.", documentInsert.error.message);
+          await cleanupSubmission(r.data.id, c.data.id);
+          return { ok: false as const, error: "Could not save your application files. Please try again." };
+        }
+      }
     }
     if (f.data.kind === "client" && (a["company"] || a["name"])) {
       const notes = [a["role_needed"] && `Needs: ${a["role_needed"]}`, a["headcount"] && `Headcount: ${a["headcount"]}`, a["details"]].filter(Boolean).join("\n");
-      await db.from("recruit_clients").insert({ partner_id: f.data.partner_id, name: a["company"] || a["name"]!, contact_name: a["name"] ?? null, email: a["email"] ?? null, phone: a["phone"] ?? null, status: "lead", notes: notes || null });
+      const client = await db.from("recruit_clients").insert({ partner_id: f.data.partner_id, name: a["company"] || a["name"]!, contact_name: a["name"] ?? null, email: a["email"] ?? null, phone: a["phone"] ?? null, status: "lead", notes: notes || null });
+      if (client.error) {
+        console.error("Could not create client from public form.", client.error.message);
+        await cleanupSubmission(r.data.id);
+        return { ok: false as const, error: "Could not save your response. Please try again." };
+      }
     }
     return { ok: true as const, ...(f.data.kind === "application" && a["name"] ? { screen: r.data.id as string } : {}) };
   });
