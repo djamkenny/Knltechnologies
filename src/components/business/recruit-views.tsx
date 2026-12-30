@@ -116,15 +116,21 @@ function Candidates({ d, hr, onAddons }: { d: Data; hr?: HrHome | undefined; onA
   const [recordId, setRecordId] = useState<string | null>(null);
   const [job, setJob] = useState("");
   const [search, setSearch] = useState("");
-  const [tab, setTab] = useState<CandidateList>("all");
+  const [tab, setTab] = useState<CandidateList | "scheduled">("all");
   const [cards, setCards] = useState(false);
   const [best, setBest] = useState(false);
   const [picked, setPicked] = useState<string[]>([]);
   const [viewing, setViewing] = useState<CandidateFile | null>(null);
   const [sending, setSending] = useState(false);
   const jobName = (id: string | null) => d.jobs.find((j) => j.id === id)?.title ?? "General pool";
+  const scheduledByCandidate = new Map<string, Data["appointments"][number]>();
+  for (const appointment of d.appointments) {
+    if (appointment.outcome === "scheduled" && !scheduledByCandidate.has(appointment.candidate_id)) {
+      scheduledByCandidate.set(appointment.candidate_id, appointment);
+    }
+  }
   const scoped = d.candidates.filter((c) => (!job || c.job_id === job) && (!search || `${c.name} ${c.skills ?? ""} ${c.email ?? ""} ${c.hometown ?? ""}`.toLowerCase().includes(search.toLowerCase())));
-  const shown = scoped.filter((c) => inList(tab, c.stage));
+  const shown = scoped.filter((c) => tab === "scheduled" ? scheduledByCandidate.has(c.id) : inList(tab, c.stage));
   const list = best ? [...shown].sort((x, y) => Number(y.ai_score ?? -1) - Number(x.ai_score ?? -1)) : shown;
   const record = d.candidates.find((c) => c.id === recordId);
   const response = d.responses.find((r) => r.id === record?.response_id);
@@ -133,6 +139,7 @@ function Candidates({ d, hr, onAddons }: { d: Data; hr?: HrHome | undefined; onA
   const pick = (id: string, on: boolean) => { if (on && picked.length >= 20 && !picked.includes(id)) { toast.error("Send up to 20 candidates at a time."); return; } setPicked(on ? [...new Set([...picked, id])] : picked.filter((x) => x !== id)); };
   const cvOf = (id: string) => { const f = filesOf(files.data, id); return f.find((x) => x.category === "CV") ?? f.find((x) => !isPhoto(x)); };
   const count = (k: CandidateList) => d.candidates.filter((c) => inList(k, c.stage)).length;
+  const scheduledCount = d.candidates.filter((c) => scheduledByCandidate.has(c.id)).length;
   const pill = (on: boolean) => cn("rounded-full border px-3 py-1 text-xs font-semibold", on ? "border-shop-coral bg-shop-coral/15" : "border-shop-line");
   return <section className="space-y-4">
     <Header kicker="Recruitment" title="Candidate records" text="Every applicant with their photo, profile and CV. Sort them into lists, shortlist the best and send them to employers." action={<AddBtn onClick={() => setEdit({ stage: "new", job_id: job || null })}>Add candidate</AddBtn>} />
@@ -141,16 +148,16 @@ function Candidates({ d, hr, onAddons }: { d: Data; hr?: HrHome | undefined; onA
     <AiPanel candidates={scoped} jobId={job} active={!!addons.data?.active.ai_screening} loading={addons.isLoading} onAddons={onAddons} />
     <div className="grid gap-2 sm:grid-cols-2"><input className={inp} placeholder="Search name, skills, hometown or email" value={search} onChange={(e) => setSearch(e.target.value)} /><select aria-label="Filter by job" className={inp} value={job} onChange={(e) => setJob(e.target.value)}><option value="">All jobs</option>{d.jobs.map((j) => <option key={j.id} value={j.id}>{j.title}</option>)}</select></div>
     <div className="grid gap-2 lg:flex lg:items-center lg:justify-between">
-      <div className="flex flex-wrap gap-1" aria-label="Candidate lists">{candidateLists.map((l) => <button key={l.key} aria-pressed={tab === l.key} onClick={() => setTab(l.key)} className={pill(tab === l.key)}>{l.label} ({count(l.key)})</button>)}</div>
+      <div className="flex flex-wrap gap-1" aria-label="Candidate lists">{candidateLists.map((l) => <button key={l.key} aria-pressed={tab === l.key} onClick={() => setTab(l.key)} className={pill(tab === l.key)}>{l.label} ({count(l.key)})</button>)}<button aria-pressed={tab === "scheduled"} onClick={() => setTab("scheduled")} className={pill(tab === "scheduled")}>Scheduled ({scheduledCount})</button></div>
       <div className="flex flex-wrap items-center gap-1"><button aria-pressed={!cards} onClick={() => setCards(false)} className={pill(!cards)}>Register</button><button aria-pressed={cards} onClick={() => setCards(true)} className={pill(cards)}>Profile cards</button><label className="ml-1 flex items-center gap-1.5 text-xs font-semibold"><input type="checkbox" checked={best} onChange={(e) => setBest(e.target.checked)} />Best AI score first</label></div>
     </div>
     {picked.length > 0 && <div className="sticky top-2 z-10 grid gap-2 rounded-lg border border-shop-coral bg-shop-surface p-3 shadow-sm sm:flex sm:items-center sm:justify-between"><p className="min-w-0 truncate text-sm"><span className="font-semibold">{picked.length} selected:</span> {chosen.map((c) => c.name).join(", ")}</p><div className="flex shrink-0 gap-2"><Button variant="outline" size="sm" onClick={() => setPicked([])}>Clear</Button><Button size="sm" className="bg-shop-coral text-shop-on-coral hover:bg-shop-coral/90" onClick={() => setSending(true)}><Send className="size-4" />Send {picked.length} to employer</Button></div></div>}
-    {cards ? (list.length ? <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{list.map((c) => <ProfileCard key={c.id} c={c} files={filesOf(files.data, c.id)} jobName={jobName(c.job_id)} status={<CandidateStatus stage={c.stage} />} selected={picked.includes(c.id)} onSelect={(on) => pick(c.id, on)} onOpen={() => setRecordId(c.id)} onView={setViewing} onMove={(x, s) => void move(x, s)} />)}</div> : <p className="rounded-lg border border-dashed border-shop-line p-6 text-center text-sm text-shop-muted">No candidates in this list yet.</p>)
+    {cards ? (list.length ? <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{list.map((c) => <ProfileCard key={c.id} c={c} files={filesOf(files.data, c.id)} jobName={jobName(c.job_id)} status={<div className="space-y-1"><CandidateStatus stage={c.stage} /><ScheduledBadge appointment={scheduledByCandidate.get(c.id)} /></div>} selected={picked.includes(c.id)} onSelect={(on) => pick(c.id, on)} onOpen={() => setRecordId(c.id)} onView={setViewing} onMove={(x, s) => void move(x, s)} />)}</div> : <p className="rounded-lg border border-dashed border-shop-line p-6 text-center text-sm text-shop-muted">No candidates in this list yet.</p>)
       : <Table name="Candidate register" empty="No candidates in this list. Add a candidate or share an application form." cols={["Candidate", "Job / company", "Contact", "Registered", "Current status", "Assigned work", ""]} rows={list.map((c) => {
         const vacancy = d.jobs.find((j) => j.id === c.job_id);
         const company = d.clients.find((x) => x.id === vacancy?.client_id);
         const cv = cvOf(c.id), facts = profileFacts(c);
-        return [<div key="name" className="flex min-w-44 items-start gap-2"><input type="checkbox" className="mt-1 shrink-0" checked={picked.includes(c.id)} aria-label={`Select ${c.name} for an employer`} onChange={(e) => pick(c.id, e.target.checked)} /><Avatar name={c.name} photo={filesOf(files.data, c.id).find(isPhoto)} className="size-10 shrink-0 rounded-full text-xs" /><div className="min-w-0"><p className="font-semibold">{c.name}</p><p className="mt-0.5 text-xs text-shop-muted">{facts.length ? facts.join(" · ") : c.source || "Agency registration"}</p></div></div>, <div key="job">{jobName(c.job_id)}<p className="text-xs text-shop-muted">{company?.name || "No hiring company assigned"}</p></div>, <div key="contact" className="text-xs">{c.phone || "—"}<br />{c.email || "—"}</div>, <span key="date" className="whitespace-nowrap text-xs">{c.created_at ? new Date(c.created_at).toLocaleDateString() : "—"}</span>, <div key="status" className="max-w-56 space-y-1.5"><CandidateStatus stage={c.stage} /><AiScore c={c} /></div>, <RecordAssignment key="assignment" home={hr} entityType="candidates" entityId={c.id} recordLabel={c.name} />, <div key="view" className="space-y-1.5"><div className="flex flex-wrap gap-1.5"><Button size="sm" variant="outline" aria-label={`View record for ${c.name}`} onClick={() => setRecordId(c.id)}>View record</Button>{cv && <Button size="sm" variant="outline" aria-label={`View CV of ${c.name}`} onClick={() => setViewing(cv)}>View CV</Button>}</div><MoveButtons c={c} onMove={(x, s) => void move(x, s)} /></div>];
+        return [<div key="name" className="flex min-w-44 items-start gap-2"><input type="checkbox" className="mt-1 shrink-0" checked={picked.includes(c.id)} aria-label={`Select ${c.name} for an employer`} onChange={(e) => pick(c.id, e.target.checked)} /><Avatar name={c.name} photo={filesOf(files.data, c.id).find(isPhoto)} className="size-10 shrink-0 rounded-full text-xs" /><div className="min-w-0"><p className="font-semibold">{c.name}</p><p className="mt-0.5 text-xs text-shop-muted">{facts.length ? facts.join(" · ") : c.source || "Agency registration"}</p></div></div>, <div key="job">{jobName(c.job_id)}<p className="text-xs text-shop-muted">{company?.name || "No hiring company assigned"}</p></div>, <div key="contact" className="text-xs">{c.phone || "—"}<br />{c.email || "—"}</div>, <span key="date" className="whitespace-nowrap text-xs">{c.created_at ? new Date(c.created_at).toLocaleDateString() : "—"}</span>, <div key="status" className="max-w-56 space-y-1.5"><CandidateStatus stage={c.stage} /><ScheduledBadge appointment={scheduledByCandidate.get(c.id)} /><AiScore c={c} /></div>, <RecordAssignment key="assignment" home={hr} entityType="candidates" entityId={c.id} recordLabel={c.name} />, <div key="view" className="space-y-1.5"><div className="flex flex-wrap gap-1.5"><Button size="sm" variant="outline" aria-label={`View record for ${c.name}`} onClick={() => setRecordId(c.id)}>View record</Button>{cv && <Button size="sm" variant="outline" aria-label={`View CV of ${c.name}`} onClick={() => setViewing(cv)}>View CV</Button>}</div><MoveButtons c={c} onMove={(x, s) => void move(x, s)} /></div>];
       })} />}
     <SentShortlists candidates={d.candidates} clients={d.clients} />
     {record && <div role="dialog" aria-label={`Candidate record for ${record.name}`} className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 sm:items-center sm:p-4"><div className="max-h-[92vh] w-full max-w-3xl overflow-y-auto rounded-t-xl border border-shop-line bg-shop-surface p-4 sm:rounded-xl sm:p-6">
@@ -175,6 +182,10 @@ function Candidates({ d, hr, onAddons }: { d: Data; hr?: HrHome | undefined; onA
 function CandidateStatus({ stage }: { stage: string }) {
   const text = candidateStages.find((s) => s.key === stage)?.label ?? label(stage || "new");
   return <Pill tone={stage === "placed" ? "good" : ["shortlisted", "screening", "interview", "offer"].includes(stage) ? "warn" : "muted"}><span aria-hidden="true" className="mr-1.5 inline-block size-1.5 rounded-full bg-current" />{text}</Pill>;
+}
+function ScheduledBadge({ appointment }: { appointment?: Data["appointments"][number] }) {
+  if (!appointment) return null;
+  return <Pill tone="warn">Scheduled · {new Date(appointment.scheduled_at).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}</Pill>;
 }
 function SubmittedApplication({ response, form, feature = "candidates" }: { response: Data["responses"][number] | undefined; form: Rec | undefined; feature?: "candidates" | "forms" }) {
   const getFiles = useServerFn(getApplicationDocuments);

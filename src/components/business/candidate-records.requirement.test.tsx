@@ -77,7 +77,16 @@ vi.mock("@/lib/hr-shortlist.functions", () => ({
   deleteScreeningGuide: vi.fn(),
 }));
 afterEach(cleanup);
-function open(m: "candidates" | "forms" = "candidates") {
+function open(
+  m: "candidates" | "forms" = "candidates",
+  appointments: {
+    id: string;
+    candidate_id: string;
+    kind: string;
+    scheduled_at: string;
+    outcome: string;
+  }[] = [],
+) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false, staleTime: Infinity } },
   });
@@ -118,6 +127,7 @@ function open(m: "candidates" | "forms" = "candidates") {
         },
       },
     ],
+    appointments,
   });
   render(
     <QueryClientProvider client={client}>
@@ -146,6 +156,22 @@ describe("Candidate records show their status and keep submitted applications re
     expect(screen.getByRole("table", { name: "Candidate register" })).toBeTruthy();
     expect(screen.getByText("Screening")).toBeTruthy();
     expect(screen.queryByRole("combobox", { name: "Stage for Alex Applicant" })).toBeNull();
+  });
+  it("An agency staff member can see and filter candidates with a scheduled appointment", () => {
+    open("candidates", [
+      {
+        id: "appointment-one",
+        candidate_id: "candidate-one",
+        kind: "screening",
+        scheduled_at: new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString(),
+        outcome: "scheduled",
+      },
+    ]);
+    expect(screen.getByText(/^Scheduled ·/)).toBeTruthy();
+    const scheduledList = screen.getByRole("button", { name: "Scheduled (1)" });
+    fireEvent.click(scheduledList);
+    expect(scheduledList.getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByRole("button", { name: "View record for Alex Applicant" })).toBeTruthy();
   });
   it("An agency staff member opens a candidate and reads every original answer without edit controls", () => {
     open();

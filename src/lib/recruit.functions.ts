@@ -59,8 +59,24 @@ export const getRecruitData = createServerFn({ method: "POST" })
     const d = scope.db;
     const visible = new Set(data.feature ? recruitDataByFeature[data.feature] : allRecruitDataKeys);
     const q = (t: string, cols = "*") => d.from(t as never).select(cols).eq("partner_id", scope.partnerId).order("created_at", { ascending: false }).limit(1000);
-    const [clients, jobs, candidates, employees, forms, responses] = await Promise.all([q(tables.clients), q(tables.jobs), q(tables.candidates), q(tables.employees), q(tables.forms), q("recruit_form_responses", "id,form_id,answers,created_at")]);
-    for (const r of [clients, jobs, candidates, employees, forms, responses]) if (r.error) throw new Error("Could not load your recruitment records.");
+    const [clients, jobs, candidates, employees, forms, responses, appointments] = await Promise.all([
+      q(tables.clients),
+      q(tables.jobs),
+      q(tables.candidates),
+      q(tables.employees),
+      q(tables.forms),
+      q("recruit_form_responses", "id,form_id,answers,created_at"),
+      visible.has("candidates")
+        ? d
+            .from("hr_hiring_events")
+            .select("id,candidate_id,kind,scheduled_at,outcome")
+            .eq("partner_id", scope.partnerId)
+            .eq("outcome", "scheduled")
+            .order("scheduled_at", { ascending: false })
+            .limit(1000)
+        : Promise.resolve({ data: [], error: null }),
+    ]);
+    for (const r of [clients, jobs, candidates, employees, forms, responses, appointments]) if (r.error) throw new Error("Could not load your recruitment records.");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const agency = visible.has("candidates") || visible.has("clients")
       ? (await supabaseAdmin.from("hr_agencies").select("owner_user_id,auto_screen_system,auto_screen_ai").eq("partner_id", scope.partnerId).maybeSingle()).data
@@ -70,8 +86,9 @@ export const getRecruitData = createServerFn({ method: "POST" })
       clients: (visible.has("clients") ? clients.data ?? [] : []) as any[], jobs: (visible.has("jobs") ? jobs.data ?? [] : []) as any[], candidates: (visible.has("candidates") ? candidates.data ?? [] : []) as any[],
       employees: (visible.has("employees") ? employees.data ?? [] : []) as any[], forms: (visible.has("forms") ? forms.data ?? [] : []) as any[],
       responses: (visible.has("responses") ? responses.data ?? [] : []) as { id: string; form_id: string; answers: Record<string, string>; created_at: string }[],
+      appointments: appointments.data ?? [],
       screening: { system: agency?.auto_screen_system ?? true, ai: agency?.auto_screen_ai ?? false, owner: !!agency && agency.owner_user_id === context.userId, agency: !!agency },
-    } as { screening: { system: boolean; ai: boolean; owner: boolean; agency: boolean }; clients: Rec[]; jobs: Rec[]; candidates: Rec[]; employees: Rec[]; forms: Rec[]; responses: { id: string; form_id: string; answers: Record<string, string>; created_at: string }[] };
+    } as { screening: { system: boolean; ai: boolean; owner: boolean; agency: boolean }; clients: Rec[]; jobs: Rec[]; candidates: Rec[]; employees: Rec[]; forms: Rec[]; responses: { id: string; form_id: string; answers: Record<string, string>; created_at: string }[]; appointments: { id: string; candidate_id: string; kind: string; scheduled_at: string; outcome: string }[] };
   });
 type K = "name" | "title" | "status" | "stage" | "email" | "phone" | "industry" | "contact_name" | "notes" | "location" | "salary" | "job_type" | "openings" | "description" | "client_id" | "job_id" | "candidate_id" | "skills" | "experience" | "source" | "role" | "start_date" | "end_date" | "pay_rate" | "bill_rate" | "kind" | "slug" | "active" | "fields" | "created_at" | "response_id" | "age" | "hometown" | "marital_status" | "children" | "years_experience" | "accommodation" | "ai_score" | "ai_reason" | "ai_action" | "ai_screened_at" | "category" | "requirements" | "job_category" | "preferred_location";
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
