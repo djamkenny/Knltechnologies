@@ -81,6 +81,7 @@ import { Route as AdminUsersRouteImport } from './routes/admin.users'
 import { Route as AdminVideosRouteImport } from './routes/admin.videos'
 import { Route as AdminWebhooksRouteImport } from './routes/admin.webhooks'
 import { Route as AuthConfirmRouteImport } from './routes/auth.confirm'
+import { Route as CandidateFormTokenRouteImport } from './routes/candidate-form.$token'
 import { Route as FSlugRouteImport } from './routes/f.$slug'
 import { Route as GoSlugRouteImport } from './routes/go.$slug'
 import { Route as LHandleRouteImport } from './routes/l.$handle'
@@ -458,6 +459,11 @@ const AuthConfirmRoute = AuthConfirmRouteImport.update({
   path: '/confirm',
   getParentRoute: () => AuthRoute,
 } as any)
+const CandidateFormTokenRoute = CandidateFormTokenRouteImport.update({
+  id: '/candidate-form/$token',
+  path: '/candidate-form/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const FSlugRoute = FSlugRouteImport.update({
   id: '/f/$slug',
   path: '/f/$slug',
@@ -602,6 +608,7 @@ export interface FileRoutesByFullPath {
   '/admin/videos': typeof AdminVideosRoute
   '/admin/webhooks': typeof AdminWebhooksRoute
   '/auth/confirm': typeof AuthConfirmRoute
+  '/candidate-form/$token': typeof CandidateFormTokenRoute
   '/f/$slug': typeof FSlugRoute
   '/go/$slug': typeof GoSlugRoute
   '/l/$handle': typeof LHandleRoute
@@ -687,6 +694,7 @@ export interface FileRoutesByTo {
   '/admin/videos': typeof AdminVideosRoute
   '/admin/webhooks': typeof AdminWebhooksRoute
   '/auth/confirm': typeof AuthConfirmRoute
+  '/candidate-form/$token': typeof CandidateFormTokenRoute
   '/f/$slug': typeof FSlugRoute
   '/go/$slug': typeof GoSlugRoute
   '/l/$handle': typeof LHandleRoute
@@ -776,6 +784,7 @@ export interface FileRoutesById {
   '/admin/videos': typeof AdminVideosRoute
   '/admin/webhooks': typeof AdminWebhooksRoute
   '/auth/confirm': typeof AuthConfirmRoute
+  '/candidate-form/$token': typeof CandidateFormTokenRoute
   '/f/$slug': typeof FSlugRoute
   '/go/$slug': typeof GoSlugRoute
   '/l/$handle': typeof LHandleRoute
@@ -865,6 +874,7 @@ export interface FileRouteTypes {
     | '/admin/videos'
     | '/admin/webhooks'
     | '/auth/confirm'
+    | '/candidate-form/$token'
     | '/f/$slug'
     | '/go/$slug'
     | '/l/$handle'
@@ -950,6 +960,7 @@ export interface FileRouteTypes {
     | '/admin/videos'
     | '/admin/webhooks'
     | '/auth/confirm'
+    | '/candidate-form/$token'
     | '/f/$slug'
     | '/go/$slug'
     | '/l/$handle'
@@ -1038,6 +1049,7 @@ export interface FileRouteTypes {
     | '/admin/videos'
     | '/admin/webhooks'
     | '/auth/confirm'
+    | '/candidate-form/$token'
     | '/f/$slug'
     | '/go/$slug'
     | '/l/$handle'
@@ -1082,6 +1094,7 @@ export interface RootRouteChildren {
   TrackRoute: typeof TrackRoute
   WaitlistRoute: typeof WaitlistRoute
   WholesaleRoute: typeof WholesaleRoute
+  CandidateFormTokenRoute: typeof CandidateFormTokenRoute
   FSlugRoute: typeof FSlugRoute
   GoSlugRoute: typeof GoSlugRoute
   LHandleRoute: typeof LHandleRoute
@@ -1599,6 +1612,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthConfirmRouteImport
       parentRoute: typeof AuthRoute
     }
+    '/candidate-form/$token': {
+      id: '/candidate-form/$token'
+      path: '/candidate-form/$token'
+      fullPath: '/candidate-form/$token'
+      preLoaderRoute: typeof CandidateFormTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/f/$slug': {
       id: '/f/$slug'
       path: '/f/$slug'
@@ -1864,6 +1884,7 @@ const rootRouteChildren: RootRouteChildren = {
   TrackRoute: TrackRoute,
   WaitlistRoute: WaitlistRoute,
   WholesaleRoute: WholesaleRoute,
+  CandidateFormTokenRoute: CandidateFormTokenRoute,
   FSlugRoute: FSlugRoute,
   GoSlugRoute: GoSlugRoute,
   LHandleRoute: LHandleRoute,

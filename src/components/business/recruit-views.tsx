@@ -11,6 +11,7 @@ import { getApplicationDocuments } from "@/lib/hr-operations.functions";
 import { RecordAssignment, type HrHome } from "@/components/hr/hr-assignments";
 import { useHrAddons } from "@/components/hr/hr-addons";
 import { jobCategories } from "@/lib/hr-matching";
+import { CandidateFollowUp } from "@/components/hr/candidate-follow-up";
 import { AutoScreeningPanel, LocationBoard, MatchingCandidates, MatchingCompanies, screeningOf } from "@/components/hr/hr-matching";
 import { AiPanel, AiScore, Avatar, FileViewer, MoveButtons, ProfileCard, SendToEmployer, SentShortlists, filesOf, isPhoto, useCandidateFiles, useMoveCandidate, type CandidateFile } from "@/components/hr/candidate-pipeline";
 
@@ -162,6 +163,7 @@ function Candidates({ d, hr, onAddons }: { d: Data; hr?: HrHome | undefined; onA
       <MatchingCompanies candidate={record} jobs={d.jobs} clients={d.clients} on={screeningOf(d.screening).system} />
       <dl className="grid gap-3 rounded-lg border border-shop-line bg-shop-soft p-4 sm:grid-cols-2">{[["Email", record.email], ["Phone", record.phone], ["Job type wanted", record.job_category], ["Preferred work location", record.preferred_location], ["Profile", profileFacts(record).join(" · ")], ["Source", record.source], ["Skills", record.skills], ["Experience", record.experience], ["Agency notes", record.notes]].map(([k,v]) => <div key={k}><dt className="text-xs font-semibold text-shop-muted">{k}</dt><dd className="mt-1 whitespace-pre-wrap break-words text-sm">{v || "Not recorded"}</dd></div>)}</dl>
       <div className="my-4 flex flex-wrap gap-2"><Button variant="outline" size="sm" onClick={() => { setEdit(strip(record)); setRecordId(null); }}>Edit agency record</Button>{!["placed", "rejected"].includes(record.stage) && <Button variant="outline" size="sm" onClick={() => {setHiring(record);setRecordId(null);}}><UserCheck className="size-4" />Hire candidate</Button>}</div>
+      <CandidateFollowUp candidate={record} agency={hr?.me.agency ?? "our recruitment team"} clients={d.clients} jobs={d.jobs} />
       <SubmittedApplication response={response} form={submittedForm} />
     </div></div>}
     {viewing && <FileViewer file={viewing} onClose={() => setViewing(null)} />}

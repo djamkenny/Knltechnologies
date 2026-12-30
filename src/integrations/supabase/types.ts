@@ -2414,6 +2414,7 @@ export type Database = {
           notes: string | null
           outcome: string
           partner_id: string
+          preparation: string
           scheduled_at: string
           updated_at: string
         }
@@ -2430,6 +2431,7 @@ export type Database = {
           notes?: string | null
           outcome?: string
           partner_id: string
+          preparation?: string
           scheduled_at: string
           updated_at?: string
         }
@@ -2445,6 +2447,7 @@ export type Database = {
           notes?: string | null
           outcome?: string
           partner_id?: string
+          preparation?: string
           scheduled_at?: string
           updated_at?: string
         }
@@ -2472,6 +2475,127 @@ export type Database = {
           },
           {
             foreignKeyName: "hr_hiring_events_partner_id_fkey"
+            columns: ["partner_id"]
+            isOneToOne: false
+            referencedRelation: "partners"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      hr_candidate_contacts: {
+        Row: {
+          candidate_id: string
+          contacted_at: string
+          created_at: string
+          created_by: string
+          id: string
+          method: string
+          notes: string
+          outcome: string
+          partner_id: string
+        }
+        Insert: {
+          candidate_id: string
+          contacted_at?: string
+          created_at?: string
+          created_by: string
+          id?: string
+          method: string
+          notes?: string
+          outcome: string
+          partner_id: string
+        }
+        Update: {
+          candidate_id?: string
+          contacted_at?: string
+          created_at?: string
+          created_by?: string
+          id?: string
+          method?: string
+          notes?: string
+          outcome?: string
+          partner_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "hr_candidate_contacts_candidate_id_fkey"
+            columns: ["candidate_id"]
+            isOneToOne: false
+            referencedRelation: "recruit_candidates"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "hr_candidate_contacts_partner_id_fkey"
+            columns: ["partner_id"]
+            isOneToOne: false
+            referencedRelation: "partners"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      hr_candidate_forms: {
+        Row: {
+          answers: Json | null
+          candidate_id: string
+          created_at: string
+          created_by: string
+          description: string
+          fields: Json
+          hiring_event_id: string
+          id: string
+          is_open: boolean
+          partner_id: string
+          submitted_at: string | null
+          title: string
+          token: string
+        }
+        Insert: {
+          answers?: Json | null
+          candidate_id: string
+          created_at?: string
+          created_by: string
+          description?: string
+          fields: Json
+          hiring_event_id: string
+          id?: string
+          is_open?: boolean
+          partner_id: string
+          submitted_at?: string | null
+          title: string
+          token: string
+        }
+        Update: {
+          answers?: Json | null
+          candidate_id?: string
+          created_at?: string
+          created_by?: string
+          description?: string
+          fields?: Json
+          hiring_event_id?: string
+          id?: string
+          is_open?: boolean
+          partner_id?: string
+          submitted_at?: string | null
+          title?: string
+          token?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "hr_candidate_forms_candidate_id_fkey"
+            columns: ["candidate_id"]
+            isOneToOne: false
+            referencedRelation: "recruit_candidates"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "hr_candidate_forms_hiring_event_id_fkey"
+            columns: ["hiring_event_id"]
+            isOneToOne: false
+            referencedRelation: "hr_hiring_events"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "hr_candidate_forms_partner_id_fkey"
             columns: ["partner_id"]
             isOneToOne: false
             referencedRelation: "partners"
