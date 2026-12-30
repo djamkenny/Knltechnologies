@@ -5,8 +5,8 @@ import { toast } from "sonner";
 import { Copy, Download, ExternalLink, Plus, Send, Trash2, UserCheck, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { deleteRecruit, getRecruitData, hireCandidate, saveRecruit, type Rec } from "@/lib/recruit.functions";
-import { candidateLists, candidateStages, fieldTypes, formKinds, formTemplates, inList, jobStatuses, jobTypes, label, profileFacts, profileFields, type CandidateList, type FormField } from "@/lib/recruit";
+import { createApplicationUpdate, deleteRecruit, getRecruitData, hireCandidate, saveRecruit, type Rec } from "@/lib/recruit.functions";
+import { candidateLists, candidateStages, fieldTypes, formKinds, formTemplates, inList, jobStatuses, jobTypes, label, profileFacts, profileFields, whatsappLink, type CandidateList, type FormField } from "@/lib/recruit";
 import { getApplicationDocuments } from "@/lib/hr-operations.functions";
 import { RecordAssignment, type HrHome } from "@/components/hr/hr-assignments";
 import { useHrAddons } from "@/components/hr/hr-addons";
@@ -116,7 +116,7 @@ function Candidates({ d, hr, onAddons }: { d: Data; hr?: HrHome | undefined; onA
   const [recordId, setRecordId] = useState<string | null>(null);
   const [job, setJob] = useState("");
   const [search, setSearch] = useState("");
-  const [tab, setTab] = useState<CandidateList | "scheduled">("all");
+  const [tab, setTab] = useState<CandidateList | "scheduled" | "needs_update">("all");
   const [cards, setCards] = useState(false);
   const [best, setBest] = useState(false);
   const [picked, setPicked] = useState<string[]>([]);
@@ -129,8 +129,18 @@ function Candidates({ d, hr, onAddons }: { d: Data; hr?: HrHome | undefined; onA
       scheduledByCandidate.set(appointment.candidate_id, appointment);
     }
   }
+  const updateNeededByCandidate = new Map<string, Data["applicationUpdates"][number]>();
+  for (const request of d.applicationUpdates) {
+    if (request.status === "pending" && !updateNeededByCandidate.has(request.candidate_id)) {
+      updateNeededByCandidate.set(request.candidate_id, request);
+    }
+  }
   const scoped = d.candidates.filter((c) => (!job || c.job_id === job) && (!search || `${c.name} ${c.skills ?? ""} ${c.email ?? ""} ${c.hometown ?? ""}`.toLowerCase().includes(search.toLowerCase())));
-  const shown = scoped.filter((c) => tab === "scheduled" ? scheduledByCandidate.has(c.id) : inList(tab, c.stage));
+  const shown = scoped.filter((c) => tab === "scheduled"
+    ? scheduledByCandidate.has(c.id)
+    : tab === "needs_update"
+      ? updateNeededByCandidate.has(c.id)
+      : inList(tab, c.stage));
   const list = best ? [...shown].sort((x, y) => Number(y.ai_score ?? -1) - Number(x.ai_score ?? -1)) : shown;
   const record = d.candidates.find((c) => c.id === recordId);
   const response = d.responses.find((r) => r.id === record?.response_id);
@@ -140,6 +150,7 @@ function Candidates({ d, hr, onAddons }: { d: Data; hr?: HrHome | undefined; onA
   const cvOf = (id: string) => { const f = filesOf(files.data, id); return f.find((x) => x.category === "CV") ?? f.find((x) => !isPhoto(x)); };
   const count = (k: CandidateList) => d.candidates.filter((c) => inList(k, c.stage)).length;
   const scheduledCount = d.candidates.filter((c) => scheduledByCandidate.has(c.id)).length;
+  const updateNeededCount = d.candidates.filter((c) => updateNeededByCandidate.has(c.id)).length;
   const pill = (on: boolean) => cn("rounded-full border px-3 py-1 text-xs font-semibold", on ? "border-shop-coral bg-shop-coral/15" : "border-shop-line");
   return <section className="space-y-4">
     <Header kicker="Recruitment" title="Candidate records" text="Every applicant with their photo, profile and CV. Sort them into lists, shortlist the best and send them to employers." action={<AddBtn onClick={() => setEdit({ stage: "new", job_id: job || null })}>Add candidate</AddBtn>} />
@@ -148,16 +159,16 @@ function Candidates({ d, hr, onAddons }: { d: Data; hr?: HrHome | undefined; onA
     <AiPanel candidates={scoped} jobId={job} active={!!addons.data?.active.ai_screening} loading={addons.isLoading} onAddons={onAddons} />
     <div className="grid gap-2 sm:grid-cols-2"><input className={inp} placeholder="Search name, skills, hometown or email" value={search} onChange={(e) => setSearch(e.target.value)} /><select aria-label="Filter by job" className={inp} value={job} onChange={(e) => setJob(e.target.value)}><option value="">All jobs</option>{d.jobs.map((j) => <option key={j.id} value={j.id}>{j.title}</option>)}</select></div>
     <div className="grid gap-2 lg:flex lg:items-center lg:justify-between">
-      <div className="flex flex-wrap gap-1" aria-label="Candidate lists">{candidateLists.map((l) => <button key={l.key} aria-pressed={tab === l.key} onClick={() => setTab(l.key)} className={pill(tab === l.key)}>{l.label} ({count(l.key)})</button>)}<button aria-pressed={tab === "scheduled"} onClick={() => setTab("scheduled")} className={pill(tab === "scheduled")}>Scheduled ({scheduledCount})</button></div>
+      <div className="flex flex-wrap gap-1" aria-label="Candidate lists">{candidateLists.map((l) => <button key={l.key} aria-pressed={tab === l.key} onClick={() => setTab(l.key)} className={pill(tab === l.key)}>{l.label} ({count(l.key)})</button>)}<button aria-pressed={tab === "scheduled"} onClick={() => setTab("scheduled")} className={pill(tab === "scheduled")}>Scheduled ({scheduledCount})</button><button aria-pressed={tab === "needs_update"} onClick={() => setTab("needs_update")} className={pill(tab === "needs_update")}>Needs update ({updateNeededCount})</button></div>
       <div className="flex flex-wrap items-center gap-1"><button aria-pressed={!cards} onClick={() => setCards(false)} className={pill(!cards)}>Register</button><button aria-pressed={cards} onClick={() => setCards(true)} className={pill(cards)}>Profile cards</button><label className="ml-1 flex items-center gap-1.5 text-xs font-semibold"><input type="checkbox" checked={best} onChange={(e) => setBest(e.target.checked)} />Best AI score first</label></div>
     </div>
     {picked.length > 0 && <div className="sticky top-2 z-10 grid gap-2 rounded-lg border border-shop-coral bg-shop-surface p-3 shadow-sm sm:flex sm:items-center sm:justify-between"><p className="min-w-0 truncate text-sm"><span className="font-semibold">{picked.length} selected:</span> {chosen.map((c) => c.name).join(", ")}</p><div className="flex shrink-0 gap-2"><Button variant="outline" size="sm" onClick={() => setPicked([])}>Clear</Button><Button size="sm" className="bg-shop-coral text-shop-on-coral hover:bg-shop-coral/90" onClick={() => setSending(true)}><Send className="size-4" />Send {picked.length} to employer</Button></div></div>}
-    {cards ? (list.length ? <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{list.map((c) => <ProfileCard key={c.id} c={c} files={filesOf(files.data, c.id)} jobName={jobName(c.job_id)} status={<div className="space-y-1"><CandidateStatus stage={c.stage} /><ScheduledBadge appointment={scheduledByCandidate.get(c.id)} /></div>} selected={picked.includes(c.id)} onSelect={(on) => pick(c.id, on)} onOpen={() => setRecordId(c.id)} onView={setViewing} onMove={(x, s) => void move(x, s)} />)}</div> : <p className="rounded-lg border border-dashed border-shop-line p-6 text-center text-sm text-shop-muted">No candidates in this list yet.</p>)
+    {cards ? (list.length ? <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{list.map((c) => <ProfileCard key={c.id} c={c} files={filesOf(files.data, c.id)} jobName={jobName(c.job_id)} status={<div className="space-y-1"><CandidateStatus stage={c.stage} /><ScheduledBadge appointment={scheduledByCandidate.get(c.id)} /><UpdateNeededBadge request={updateNeededByCandidate.get(c.id)} /></div>} selected={picked.includes(c.id)} onSelect={(on) => pick(c.id, on)} onOpen={() => setRecordId(c.id)} onView={setViewing} onMove={(x, s) => void move(x, s)} />)}</div> : <p className="rounded-lg border border-dashed border-shop-line p-6 text-center text-sm text-shop-muted">No candidates in this list yet.</p>)
       : <Table name="Candidate register" empty="No candidates in this list. Add a candidate or share an application form." cols={["Candidate", "Job / company", "Contact", "Registered", "Current status", "Assigned work", ""]} rows={list.map((c) => {
         const vacancy = d.jobs.find((j) => j.id === c.job_id);
         const company = d.clients.find((x) => x.id === vacancy?.client_id);
         const cv = cvOf(c.id), facts = profileFacts(c);
-        return [<div key="name" className="flex min-w-44 items-start gap-2"><input type="checkbox" className="mt-1 shrink-0" checked={picked.includes(c.id)} aria-label={`Select ${c.name} for an employer`} onChange={(e) => pick(c.id, e.target.checked)} /><Avatar name={c.name} photo={filesOf(files.data, c.id).find(isPhoto)} className="size-10 shrink-0 rounded-full text-xs" /><div className="min-w-0"><p className="font-semibold">{c.name}</p><p className="mt-0.5 text-xs text-shop-muted">{facts.length ? facts.join(" · ") : c.source || "Agency registration"}</p></div></div>, <div key="job">{jobName(c.job_id)}<p className="text-xs text-shop-muted">{company?.name || "No hiring company assigned"}</p></div>, <div key="contact" className="text-xs">{c.phone || "—"}<br />{c.email || "—"}</div>, <span key="date" className="whitespace-nowrap text-xs">{c.created_at ? new Date(c.created_at).toLocaleDateString() : "—"}</span>, <div key="status" className="max-w-56 space-y-1.5"><CandidateStatus stage={c.stage} /><ScheduledBadge appointment={scheduledByCandidate.get(c.id)} /><AiScore c={c} /></div>, <RecordAssignment key="assignment" home={hr} entityType="candidates" entityId={c.id} recordLabel={c.name} />, <div key="view" className="space-y-1.5"><div className="flex flex-wrap gap-1.5"><Button size="sm" variant="outline" aria-label={`View record for ${c.name}`} onClick={() => setRecordId(c.id)}>View record</Button>{cv && <Button size="sm" variant="outline" aria-label={`View CV of ${c.name}`} onClick={() => setViewing(cv)}>View CV</Button>}</div><MoveButtons c={c} onMove={(x, s) => void move(x, s)} /></div>];
+        return [<div key="name" className="flex min-w-44 items-start gap-2"><input type="checkbox" className="mt-1 shrink-0" checked={picked.includes(c.id)} aria-label={`Select ${c.name} for an employer`} onChange={(e) => pick(c.id, e.target.checked)} /><Avatar name={c.name} photo={filesOf(files.data, c.id).find(isPhoto)} className="size-10 shrink-0 rounded-full text-xs" /><div className="min-w-0"><p className="font-semibold">{c.name}</p><p className="mt-0.5 text-xs text-shop-muted">{facts.length ? facts.join(" · ") : c.source || "Agency registration"}</p></div></div>, <div key="job">{jobName(c.job_id)}<p className="text-xs text-shop-muted">{company?.name || "No hiring company assigned"}</p></div>, <div key="contact" className="text-xs">{c.phone || "—"}<br />{c.email || "—"}</div>, <span key="date" className="whitespace-nowrap text-xs">{c.created_at ? new Date(c.created_at).toLocaleDateString() : "—"}</span>, <div key="status" className="max-w-56 space-y-1.5"><CandidateStatus stage={c.stage} /><ScheduledBadge appointment={scheduledByCandidate.get(c.id)} /><UpdateNeededBadge request={updateNeededByCandidate.get(c.id)} /><AiScore c={c} /></div>, <RecordAssignment key="assignment" home={hr} entityType="candidates" entityId={c.id} recordLabel={c.name} />, <div key="view" className="space-y-1.5"><div className="flex flex-wrap gap-1.5"><Button size="sm" variant="outline" aria-label={`View record for ${c.name}`} onClick={() => setRecordId(c.id)}>View record</Button>{cv && <Button size="sm" variant="outline" aria-label={`View CV of ${c.name}`} onClick={() => setViewing(cv)}>View CV</Button>}</div><MoveButtons c={c} onMove={(x, s) => void move(x, s)} /></div>];
       })} />}
     <SentShortlists candidates={d.candidates} clients={d.clients} />
     {record && <div role="dialog" aria-label={`Candidate record for ${record.name}`} className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 sm:items-center sm:p-4"><div className="max-h-[92vh] w-full max-w-3xl overflow-y-auto rounded-t-xl border border-shop-line bg-shop-surface p-4 sm:rounded-xl sm:p-6">
@@ -171,7 +182,14 @@ function Candidates({ d, hr, onAddons }: { d: Data; hr?: HrHome | undefined; onA
       <dl className="grid gap-3 rounded-lg border border-shop-line bg-shop-soft p-4 sm:grid-cols-2">{[["Email", record.email], ["Phone", record.phone], ["Job type wanted", record.job_category], ["Preferred work location", record.preferred_location], ["Profile", profileFacts(record).join(" · ")], ["Source", record.source], ["Skills", record.skills], ["Experience", record.experience], ["Agency notes", record.notes]].map(([k,v]) => <div key={k}><dt className="text-xs font-semibold text-shop-muted">{k}</dt><dd className="mt-1 whitespace-pre-wrap break-words text-sm">{v || "Not recorded"}</dd></div>)}</dl>
       <div className="my-4 flex flex-wrap gap-2"><Button variant="outline" size="sm" onClick={() => { setEdit(strip(record)); setRecordId(null); }}>Edit agency record</Button>{!["placed", "rejected"].includes(record.stage) && <Button variant="outline" size="sm" onClick={() => {setHiring(record);setRecordId(null);}}><UserCheck className="size-4" />Hire candidate</Button>}</div>
       <CandidateFollowUp candidate={record} agency={hr?.me.agency ?? "our recruitment team"} clients={d.clients} jobs={d.jobs} />
-      <SubmittedApplication response={response} form={submittedForm} />
+      <SubmittedApplication
+        response={response}
+        form={submittedForm}
+        candidateId={record.id}
+        candidateName={String(record.name)}
+        candidatePhone={record.phone}
+        updateRequests={d.applicationUpdates.filter((request) => request.candidate_id === record.id)}
+      />
     </div></div>}
     {viewing && <FileViewer file={viewing} onClose={() => setViewing(null)} />}
     {sending && chosen.length > 0 && <SendToEmployer candidates={chosen} clients={d.clients} jobs={d.jobs} jobId={job} agency={hr?.me.agency ?? "our agency"} onClose={() => { setSending(false); setPicked([]); }} />}
@@ -183,23 +201,112 @@ function CandidateStatus({ stage }: { stage: string }) {
   const text = candidateStages.find((s) => s.key === stage)?.label ?? label(stage || "new");
   return <Pill tone={stage === "placed" ? "good" : ["shortlisted", "screening", "interview", "offer"].includes(stage) ? "warn" : "muted"}><span aria-hidden="true" className="mr-1.5 inline-block size-1.5 rounded-full bg-current" />{text}</Pill>;
 }
-function ScheduledBadge({ appointment }: { appointment?: Data["appointments"][number] }) {
+function ScheduledBadge({ appointment }: { appointment: Data["appointments"][number] | undefined }) {
   if (!appointment) return null;
   return <Pill tone="warn">Scheduled · {new Date(appointment.scheduled_at).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}</Pill>;
 }
-function SubmittedApplication({ response, form, feature = "candidates" }: { response: Data["responses"][number] | undefined; form: Rec | undefined; feature?: "candidates" | "forms" }) {
+function UpdateNeededBadge({ request }: { request: Data["applicationUpdates"][number] | undefined }) {
+  if (!request) return null;
+  return <Pill tone="warn">Update requested</Pill>;
+}
+function SubmittedApplication({
+  response,
+  form,
+  feature = "candidates",
+  candidateId,
+  candidateName,
+  candidatePhone,
+  updateRequests = [],
+}: {
+  response: Data["responses"][number] | undefined;
+  form: Rec | undefined;
+  feature?: "candidates" | "forms";
+  candidateId?: string;
+  candidateName?: string;
+  candidatePhone?: string | null;
+  updateRequests?: Data["applicationUpdates"];
+}) {
   const getFiles = useServerFn(getApplicationDocuments);
+  const createUpdate = useServerFn(createApplicationUpdate);
+  const queryClient = useQueryClient();
   const hasFiles = Object.values(response?.answers ?? {}).some(v => v.startsWith("File: "));
   const files = useQuery({ queryKey: ["hr-application-files", response?.id, feature], queryFn: () => getFiles({ data: { response_id: response!.id, feature } }), enabled: !!response && hasFiles, staleTime: 240_000, refetchInterval: 240_000 });
   const fields = (form?.fields ?? []) as FormField[];
   const keys = [...new Set([...fields.map((f) => f.id), ...Object.keys(response?.answers ?? {})])];
+  const [requesting, setRequesting] = useState(false);
+  const [instructions, setInstructions] = useState("");
+  const [requestedFields, setRequestedFields] = useState<string[]>([]);
+  const [creating, setCreating] = useState(false);
+  const [share, setShare] = useState<{ url: string; instructions: string; expires_at: string } | null>(null);
+  const history = [...updateRequests].sort((a, b) => b.created_at.localeCompare(a.created_at));
+  const startRequest = () => {
+    setInstructions("");
+    setRequestedFields([]);
+    setShare(null);
+    setRequesting(true);
+  };
+  const submitRequest = async () => {
+    if (!candidateId || !requestedFields.length || instructions.trim().length < 5) {
+      toast.error("Choose at least one question and describe what the applicant should correct.");
+      return;
+    }
+    setCreating(true);
+    try {
+      const result = await createUpdate({
+        data: { candidate_id: candidateId, field_ids: requestedFields, instructions },
+      });
+      setShare({
+        url: `${window.location.origin}/application-update/${result.token}`,
+        instructions,
+        expires_at: result.expires_at,
+      });
+      setRequesting(false);
+      await queryClient.invalidateQueries({ queryKey: ["recruit", "candidates"] });
+      toast.success("Application update link created. Share it with the applicant.");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Could not create the update link.");
+    } finally {
+      setCreating(false);
+    }
+  };
   return <section aria-label="Submitted application" className="rounded-lg border border-shop-line p-4">
-    <div className="flex flex-wrap items-center justify-between gap-2"><h4 className="font-semibold">Submitted application</h4><Pill>Read-only original</Pill></div>
-    {response ? <><p className="mt-2 text-xs text-shop-muted">{form?.title || "Original application"} · Submitted {new Date(response.created_at).toLocaleString()}</p><p className="mt-1 text-xs text-shop-muted">Applicant answers are kept separately from agency notes and cannot be edited here.</p><dl className="mt-4 space-y-4">{keys.map((key) => {
+    <div className="flex flex-wrap items-center justify-between gap-2"><h4 className="font-semibold">Submitted application</h4><Pill>Current response</Pill></div>
+    {response ? <><p className="mt-2 text-xs text-shop-muted">{form?.title || "Application"} · Submitted {new Date(response.created_at).toLocaleString()}</p><p className="mt-1 text-xs text-shop-muted">Applicant answers stay separate from agency notes. Request a tracked correction below instead of editing answers here.</p><dl className="mt-4 space-y-4">{keys.map((key) => {
       const answer = response.answers[key];
-      const file = answer?.startsWith("File: ") ? files.data?.find(d => d.name === answer.slice(6)) : undefined;
-      return <div key={key} className="border-t border-shop-line pt-3"><dt className="text-xs font-semibold text-shop-muted">{fields.find((f) => f.id === key)?.label || label(key)}</dt><dd className="mt-1 whitespace-pre-wrap break-words text-sm">{file ? <a href={file.url} download={file.name} aria-label={`Download ${file.name}`} className="inline-flex max-w-full items-center gap-2 font-semibold text-shop-coral underline underline-offset-4"><Download aria-hidden="true" className="size-4 shrink-0" /><span className="break-all">{file.name}</span></a> : answer || "Not provided"}{answer?.startsWith("File: ") && !file && <p className="mt-1 text-xs text-shop-muted">{files.isLoading ? "Preparing download…" : files.isError ? "Could not load this download." : "The uploaded file is not available."}{files.isError && <button className="ml-2 underline" onClick={() => void files.refetch()}>Try again</button>}</p>}</dd></div>;
+      const fileNames = answer?.startsWith("File: ") ? answer.slice(6).split(", ").filter(Boolean) : [];
+      const matchingFiles = files.data?.filter((file) => fileNames.includes(file.name)) ?? [];
+      return <div key={key} className="border-t border-shop-line pt-3"><dt className="text-xs font-semibold text-shop-muted">{fields.find((f) => f.id === key)?.label || label(key)}</dt><dd className="mt-1 whitespace-pre-wrap break-words text-sm">{matchingFiles.length ? <div className="flex flex-col gap-1">{matchingFiles.map((file) => <a key={file.name} href={file.url} download={file.name} aria-label={`Download ${file.name}`} className="inline-flex max-w-full items-center gap-2 font-semibold text-shop-coral underline underline-offset-4"><Download aria-hidden="true" className="size-4 shrink-0" /><span className="break-all">{file.name}</span></a>)}</div> : answer || "Not provided"}{fileNames.length > 0 && !matchingFiles.length && <p className="mt-1 text-xs text-shop-muted">{files.isLoading ? "Preparing download…" : files.isError ? "Could not load this download." : "The uploaded file is not available."}{files.isError && <button className="ml-2 underline" onClick={() => void files.refetch()}>Try again</button>}</p>}</dd></div>;
     })}</dl></> : <p className="mt-3 text-sm text-shop-muted">No linked application is available for this candidate. Agency registrations may not have a submitted form.</p>}
+    {candidateId && response && form?.kind === "application" && <div className="mt-5 border-t border-shop-line pt-4">
+      <div className="flex flex-wrap items-start justify-between gap-2"><div><h5 className="font-semibold">Application corrections</h5><p className="mt-1 text-xs text-shop-muted">Ask the applicant to update selected answers. Links expire after 14 days and only work once.</p></div><Button size="sm" variant="outline" onClick={startRequest}>{history.length ? "Request another update" : "Request update"}</Button></div>
+      {history.length > 0 && <ul aria-label="Application update history" className="mt-3 space-y-2">{history.map((item) => {
+        const expired = item.status === "pending" && new Date(item.expires_at).getTime() <= Date.now();
+        const status = item.status === "completed" ? "Applicant updated" : item.status === "cancelled" ? "Replaced or cancelled" : expired ? "Link expired" : "Waiting for applicant";
+        const requestedLabels = item.requested_fields.map((id) => fields.find((field) => field.id === id)?.label ?? label(id)).join(", ");
+        return <li key={item.id} className="rounded-md border border-shop-line bg-shop-soft p-3 text-xs"><div className="flex flex-wrap items-center justify-between gap-2"><span className="font-semibold">{status}</span><span className="text-shop-muted">{item.completed_at ? new Date(item.completed_at).toLocaleString() : new Date(item.created_at).toLocaleString()}</span></div><p className="mt-1">{item.instructions}</p><p className="mt-1 text-shop-muted">Requested: {requestedLabels}</p>{item.status === "pending" && !expired && <p className="mt-1 text-shop-muted">Expires {new Date(item.expires_at).toLocaleString()}</p>}</li>;
+      })}</ul>}
+      {share && <div role="region" aria-label="Applicant update link" className="mt-3 rounded-md border border-tier2/40 bg-tier2/10 p-3">
+        <p className="text-xs font-semibold">Share this correction link with {candidateName || "the applicant"}</p>
+        <p className="mt-1 break-all font-mono text-xs">{share.url}</p>
+        <p className="mt-1 text-xs text-shop-muted">Expires {new Date(share.expires_at).toLocaleString()}. Creating another request will revoke this link.</p>
+        <div className="mt-2 flex flex-wrap gap-2">
+          <Button size="sm" variant="outline" onClick={() => { void navigator.clipboard.writeText(share.url).then(() => toast.success("Update link copied")).catch(() => toast.error("Could not copy the link.")); }}><Copy className="size-4" />Copy link</Button>
+          <a className="inline-flex h-8 items-center rounded-md border border-shop-line px-3 text-xs font-semibold" href={whatsappLink(candidatePhone, `Hello ${candidateName || "there"}, please update your application. ${share.instructions}\n\nUse this secure link before it expires:\n${share.url}`)} target="_blank" rel="noreferrer">Share on WhatsApp</a>
+        </div>
+      </div>}
+      {requesting && <div role="dialog" aria-label="Request application correction" className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-3 sm:items-center">
+        <div className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-t-xl border border-shop-line bg-shop-surface p-4 sm:rounded-xl sm:p-6">
+          <h5 className="font-shop-display text-lg font-bold">Request application correction</h5>
+          <p className="mt-1 text-sm text-shop-muted">Select the questions the applicant should update and explain exactly what needs fixing.</p>
+          <fieldset className="mt-4 space-y-2">
+            <legend className="text-xs font-semibold">Questions to update *</legend>
+            {fields.map((field) => <label key={field.id} className="flex items-start gap-2 rounded-md border border-shop-line p-2 text-sm"><input type="checkbox" checked={requestedFields.includes(field.id)} onChange={(event) => setRequestedFields((current) => event.target.checked ? [...current, field.id] : current.filter((id) => id !== field.id))} /><span>{field.label}{field.required && <span className="ml-1 text-destructive">Required</span>}{field.type === "file" && <span className="ml-1 text-xs text-shop-muted">(replacement upload)</span>}</span></label>)}
+          </fieldset>
+          <label className="mt-4 block text-xs font-semibold">Instructions for the applicant *<textarea aria-label="Instructions for the applicant" required minLength={5} maxLength={2000} className="mt-1 min-h-24 w-full rounded-md border border-shop-line bg-shop-surface p-3 text-sm font-normal" placeholder="For example: Please upload a clearer CV and add the dates for your last two jobs." value={instructions} onChange={(event) => setInstructions(event.target.value)} /></label>
+          <div className="mt-4 flex justify-end gap-2"><Button variant="outline" onClick={() => setRequesting(false)}>Cancel</Button><Button disabled={creating || !requestedFields.length || instructions.trim().length < 5} onClick={() => void submitRequest()} className="bg-shop-coral text-shop-on-coral hover:bg-shop-coral/90">{creating ? "Creating link…" : "Create update link"}</Button></div>
+        </div>
+      </div>}
+    </div>}
   </section>;
 }
 const strip = (r: Rec) => Object.fromEntries(Object.entries(r).filter(([k]) => !["created_at", "updated_at", "partner_id", "slug", "response_id"].includes(k)));

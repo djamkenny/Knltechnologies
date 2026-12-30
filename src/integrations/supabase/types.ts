@@ -4108,6 +4108,79 @@ export type Database = {
         }
         Relationships: []
       }
+      recruit_application_updates: {
+        Row: {
+          candidate_id: string
+          completed_at: string | null
+          created_at: string
+          created_by: string
+          expires_at: string
+          id: string
+          instructions: string
+          partner_id: string
+          previous_answers: Json | null
+          requested_fields: Json
+          response_id: string
+          status: string
+          submitted_answers: Json | null
+          token_hash: string
+        }
+        Insert: {
+          candidate_id: string
+          completed_at?: string | null
+          created_at?: string
+          created_by: string
+          expires_at?: string
+          id?: string
+          instructions: string
+          partner_id: string
+          previous_answers?: Json | null
+          requested_fields: Json
+          response_id: string
+          status?: string
+          submitted_answers?: Json | null
+          token_hash: string
+        }
+        Update: {
+          candidate_id?: string
+          completed_at?: string | null
+          created_at?: string
+          created_by?: string
+          expires_at?: string
+          id?: string
+          instructions?: string
+          partner_id?: string
+          previous_answers?: Json | null
+          requested_fields?: Json
+          response_id?: string
+          status?: string
+          submitted_answers?: Json | null
+          token_hash?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "recruit_application_updates_candidate_id_fkey"
+            columns: ["candidate_id"]
+            isOneToOne: false
+            referencedRelation: "recruit_candidates"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "recruit_application_updates_partner_id_fkey"
+            columns: ["partner_id"]
+            isOneToOne: false
+            referencedRelation: "partners"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "recruit_application_updates_response_id_fkey"
+            columns: ["response_id"]
+            isOneToOne: false
+            referencedRelation: "recruit_form_responses"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       recruit_candidates: {
         Row: {
           accommodation: string | null
@@ -6774,6 +6847,10 @@ export type Database = {
         }
         Returns: boolean
       }
+      complete_recruit_application_update: {
+        Args: { _answers: Json; _candidate_changes: Json; _token_hash: string }
+        Returns: string
+      }
       current_partner_id: { Args: Record<PropertyKey, never>; Returns: string }
       has_role: {
         Args: {
@@ -6789,6 +6866,18 @@ export type Database = {
         Returns: boolean
       }
       manager_daily_run: { Args: Record<PropertyKey, never>; Returns: string }
+      issue_recruit_application_update: {
+        Args: {
+          _candidate_id: string
+          _created_by: string
+          _instructions: string
+          _partner_id: string
+          _requested_fields: Json
+          _response_id: string
+          _token_hash: string
+        }
+        Returns: string
+      }
       notify_admins: {
         Args: { _body: string; _link: string; _title: string }
         Returns: undefined

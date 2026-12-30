@@ -80,6 +80,7 @@ import { Route as AdminTeamRouteImport } from './routes/admin.team'
 import { Route as AdminUsersRouteImport } from './routes/admin.users'
 import { Route as AdminVideosRouteImport } from './routes/admin.videos'
 import { Route as AdminWebhooksRouteImport } from './routes/admin.webhooks'
+import { Route as ApplicationUpdateTokenRouteImport } from './routes/application-update.$token'
 import { Route as AuthConfirmRouteImport } from './routes/auth.confirm'
 import { Route as CandidateFormTokenRouteImport } from './routes/candidate-form.$token'
 import { Route as FSlugRouteImport } from './routes/f.$slug'
@@ -454,6 +455,11 @@ const AdminWebhooksRoute = AdminWebhooksRouteImport.update({
   path: '/webhooks',
   getParentRoute: () => AdminRoute,
 } as any)
+const ApplicationUpdateTokenRoute = ApplicationUpdateTokenRouteImport.update({
+  id: '/application-update/$token',
+  path: '/application-update/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AuthConfirmRoute = AuthConfirmRouteImport.update({
   id: '/confirm',
   path: '/confirm',
@@ -607,6 +613,7 @@ export interface FileRoutesByFullPath {
   '/admin/users': typeof AdminUsersRoute
   '/admin/videos': typeof AdminVideosRoute
   '/admin/webhooks': typeof AdminWebhooksRoute
+  '/application-update/$token': typeof ApplicationUpdateTokenRoute
   '/auth/confirm': typeof AuthConfirmRoute
   '/candidate-form/$token': typeof CandidateFormTokenRoute
   '/f/$slug': typeof FSlugRoute
@@ -693,6 +700,7 @@ export interface FileRoutesByTo {
   '/admin/users': typeof AdminUsersRoute
   '/admin/videos': typeof AdminVideosRoute
   '/admin/webhooks': typeof AdminWebhooksRoute
+  '/application-update/$token': typeof ApplicationUpdateTokenRoute
   '/auth/confirm': typeof AuthConfirmRoute
   '/candidate-form/$token': typeof CandidateFormTokenRoute
   '/f/$slug': typeof FSlugRoute
@@ -783,6 +791,7 @@ export interface FileRoutesById {
   '/admin/users': typeof AdminUsersRoute
   '/admin/videos': typeof AdminVideosRoute
   '/admin/webhooks': typeof AdminWebhooksRoute
+  '/application-update/$token': typeof ApplicationUpdateTokenRoute
   '/auth/confirm': typeof AuthConfirmRoute
   '/candidate-form/$token': typeof CandidateFormTokenRoute
   '/f/$slug': typeof FSlugRoute
@@ -873,6 +882,7 @@ export interface FileRouteTypes {
     | '/admin/users'
     | '/admin/videos'
     | '/admin/webhooks'
+    | '/application-update/$token'
     | '/auth/confirm'
     | '/candidate-form/$token'
     | '/f/$slug'
@@ -959,6 +969,7 @@ export interface FileRouteTypes {
     | '/admin/users'
     | '/admin/videos'
     | '/admin/webhooks'
+    | '/application-update/$token'
     | '/auth/confirm'
     | '/candidate-form/$token'
     | '/f/$slug'
@@ -1048,6 +1059,7 @@ export interface FileRouteTypes {
     | '/admin/users'
     | '/admin/videos'
     | '/admin/webhooks'
+    | '/application-update/$token'
     | '/auth/confirm'
     | '/candidate-form/$token'
     | '/f/$slug'
@@ -1094,6 +1106,7 @@ export interface RootRouteChildren {
   TrackRoute: typeof TrackRoute
   WaitlistRoute: typeof WaitlistRoute
   WholesaleRoute: typeof WholesaleRoute
+  ApplicationUpdateTokenRoute: typeof ApplicationUpdateTokenRoute
   CandidateFormTokenRoute: typeof CandidateFormTokenRoute
   FSlugRoute: typeof FSlugRoute
   GoSlugRoute: typeof GoSlugRoute
@@ -1605,6 +1618,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminWebhooksRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/application-update/$token': {
+      id: '/application-update/$token'
+      path: '/application-update/$token'
+      fullPath: '/application-update/$token'
+      preLoaderRoute: typeof ApplicationUpdateTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/auth/confirm': {
       id: '/auth/confirm'
       path: '/confirm'
@@ -1884,6 +1904,7 @@ const rootRouteChildren: RootRouteChildren = {
   TrackRoute: TrackRoute,
   WaitlistRoute: WaitlistRoute,
   WholesaleRoute: WholesaleRoute,
+  ApplicationUpdateTokenRoute: ApplicationUpdateTokenRoute,
   CandidateFormTokenRoute: CandidateFormTokenRoute,
   FSlugRoute: FSlugRoute,
   GoSlugRoute: GoSlugRoute,

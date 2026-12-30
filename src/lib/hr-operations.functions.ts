@@ -32,7 +32,7 @@ export const getApplicationDocuments = createServerFn({ method: 'POST' })
   if (!candidate.data) return [];
   const docs = await s.db.from('hr_documents').select('name,path').eq('partner_id', s.partnerId).eq('entity', 'candidates').eq('record_id', candidate.data.id);
   if (docs.error) throw new Error('Could not load application files.');
-  const names = new Set(Object.values(response.data.answers as Record<string, string>).filter(v => v.startsWith('File: ')).map(v => v.slice(6)));
+  const names = new Set(Object.values(response.data.answers as Record<string, string>).filter(v => v.startsWith('File: ')).flatMap(v => v.slice(6).split(', ').filter(Boolean)));
   return Promise.all((docs.data ?? []).filter(d => names.has(d.name)).map(async d => {
    const signed = await s.db.storage.from('hr-documents').createSignedUrl(d.path, 300, { download: d.name });
    if (signed.error || !signed.data) throw new Error('Could not prepare the file download. Please try again.');

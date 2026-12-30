@@ -17,11 +17,14 @@ type MockAppointment = {
   member_id: string | null;
 };
 const {
+  getRecruitData,
   getCandidateFollowUp,
   recordCandidateContact,
   saveCandidateAppointment,
   saveApplicantForm,
+  createApplicationUpdate,
 } = vi.hoisted(() => ({
+  getRecruitData: vi.fn(),
   getCandidateFollowUp: vi.fn(async () => ({
     contacts: [],
     events: [] as MockAppointment[],
@@ -31,6 +34,10 @@ const {
   recordCandidateContact: vi.fn(async (..._args: unknown[]) => ({ ok: true })),
   saveCandidateAppointment: vi.fn(async (..._args: unknown[]) => ({ ok: true })),
   saveApplicantForm: vi.fn(async (..._args: unknown[]) => ({ id: "form-one", token: "token-one" })),
+  createApplicationUpdate: vi.fn(async (..._args: unknown[]) => ({
+    token: "00000000-0000-4000-8000-000000000001",
+    expires_at: "2027-01-13T12:00:00.000Z",
+  })),
 }));
 vi.mock("@tanstack/react-start", () => ({ useServerFn: (fn: unknown) => fn }));
 vi.mock("@/lib/hr-matching.functions", () => ({
@@ -38,10 +45,11 @@ vi.mock("@/lib/hr-matching.functions", () => ({
   autoScreenApplication: vi.fn(),
 }));
 vi.mock("@/lib/recruit.functions", () => ({
-  getRecruitData: vi.fn(),
+  getRecruitData,
   saveRecruit: vi.fn(),
   deleteRecruit: vi.fn(),
   hireCandidate: vi.fn(),
+  createApplicationUpdate,
 }));
 vi.mock("@/lib/hr-operations.functions", () => ({
   getApplicationDocuments: vi.fn(async () => [
@@ -86,11 +94,24 @@ function open(
     scheduled_at: string;
     outcome: string;
   }[] = [],
+  applicationUpdates: {
+    id: string;
+    candidate_id: string;
+    response_id: string;
+    requested_fields: string[];
+    instructions: string;
+    status: "pending" | "completed" | "cancelled";
+    expires_at: string;
+    created_at: string;
+    completed_at: string | null;
+    previous_answers: Record<string, string> | null;
+    submitted_answers: Record<string, string> | null;
+  }[] = [],
 ) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false, staleTime: Infinity } },
   });
-  client.setQueryData(["recruit", m], {
+  const data = {
     clients: [],
     jobs: [],
     employees: [],
@@ -108,6 +129,7 @@ function open(
       {
         id: "form-one",
         title: "Original application",
+        kind: "application",
         fields: [
           { id: "name", label: "Full name" },
           { id: "experience", label: "Experience" },
@@ -127,8 +149,12 @@ function open(
         },
       },
     ],
+    applicationUpdates,
     appointments,
-  });
+  };
+  getRecruitData.mockReset();
+  getRecruitData.mockResolvedValue(data);
+  client.setQueryData(["recruit", m], data);
   render(
     <QueryClientProvider client={client}>
       <RecruitView m={m} />
@@ -173,6 +199,32 @@ describe("Candidate records show their status and keep submitted applications re
     expect(scheduledList.getAttribute("aria-pressed")).toBe("true");
     expect(screen.getByRole("button", { name: "View record for Alex Applicant" })).toBeTruthy();
   });
+  it("An agency staff member can find applicants waiting to correct their application", () => {
+    open(
+      "candidates",
+      [],
+      [
+        {
+          id: "update-one",
+          candidate_id: "candidate-one",
+          response_id: "response-one",
+          requested_fields: ["experience"],
+          instructions: "Please add the dates for your last two jobs.",
+          status: "pending",
+          expires_at: new Date(Date.now() - 60_000).toISOString(),
+          created_at: "2026-12-30T12:00:00.000Z",
+          completed_at: null,
+          previous_answers: null,
+          submitted_answers: null,
+        },
+      ],
+    );
+    const needsUpdate = screen.getByRole("button", { name: "Needs update (1)" });
+    expect(screen.getByText("Update requested")).toBeTruthy();
+    fireEvent.click(needsUpdate);
+    expect(needsUpdate.getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByRole("button", { name: "View record for Alex Applicant" })).toBeTruthy();
+  });
   it("An agency staff member opens a candidate and reads every original answer without edit controls", () => {
     open();
     fireEvent.click(screen.getByRole("button", { name: "View record for Alex Applicant" }));
@@ -190,6 +242,29 @@ describe("Candidate records show their status and keep submitted applications re
     expect(application.getByText("Available next month")).toBeTruthy();
     expect(application.queryByRole("textbox")).toBeNull();
     expect(screen.queryByRole("button", { name: "Delete response" })).toBeNull();
+  });
+  it("An agency staff member can request a specific applicant correction and share its link", async () => {
+    open();
+    fireEvent.click(screen.getByRole("button", { name: "View record for Alex Applicant" }));
+    fireEvent.click(screen.getByRole("button", { name: "Request update" }));
+    const dialog = screen.getByRole("dialog", { name: "Request application correction" });
+    fireEvent.click(within(dialog).getByLabelText("Experience"));
+    fireEvent.change(within(dialog).getByLabelText("Instructions for the applicant"), {
+      target: { value: "Please add the dates for your last two jobs." },
+    });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Create update link" }));
+    await screen.findByRole("region", { name: "Applicant update link" });
+    expect(createApplicationUpdate).toHaveBeenCalledWith({
+      data: {
+        candidate_id: "candidate-one",
+        field_ids: ["experience"],
+        instructions: "Please add the dates for your last two jobs.",
+      },
+    });
+    expect(
+      screen.getByText(/application-update\/00000000-0000-4000-8000-000000000001/),
+    ).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Share on WhatsApp" })).toBeTruthy();
   });
   it("Customer service can record a call outcome against the candidate", async () => {
     open();

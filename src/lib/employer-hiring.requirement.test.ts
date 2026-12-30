@@ -20,15 +20,19 @@ beforeAll(async () => {
     CREATE FUNCTION public.current_partner_id() RETURNS uuid LANGUAGE sql STABLE AS $$ SELECT NULL::uuid $$;
     CREATE FUNCTION public.has_role(uuid, text) RETURNS boolean LANGUAGE sql STABLE AS $$ SELECT false $$;
     CREATE TABLE public.partners (id uuid PRIMARY KEY, name text NOT NULL, slug text NOT NULL UNIQUE);
+    CREATE TABLE public.profiles (id uuid, partner_id uuid);
   `);
   const migrations = [
     "20261211191101_5e5d0181-38c2-4836-ae67-a41439b95a67.sql",
     "20261211192430_d745a8f0-bcd0-4a52-af3c-66e026e065ff.sql",
+    "20261211193735_0d7d956a-1e70-4311-8eb8-035159f3b772.sql",
     "20261211213928_015b7734-a69f-46ca-92f0-6064ace10644.sql",
     "20261215120639_5442d8d8-6456-4fe0-8ab9-6af3378db3e0.sql",
     "20261223000159_49d4dcaf-d063-44e2-9966-d5d9c72c41a9.sql",
+    "20261225021538_1c1e6ebb-9421-4fd1-903e-b22b18bacae6.sql",
     "20261230111500_candidate_followup_workflow.sql",
     "20261230122000_applicant_specific_forms.sql",
+    "20261230143800_recruit_application_correction_links.sql",
   ];
   for (const file of migrations)
     await db.exec(readFileSync(join(process.cwd(), "supabase/migrations", file), "utf8"));
@@ -194,6 +198,157 @@ describe("Applicant-specific forms", () => {
       hiring_event_id: appointmentId,
       title: "Appointment follow-up",
       answers: { availability: "Full-time" },
+    });
+  });
+
+  async function seedSubmittedApplication() {
+    const ids = await seedShortlist();
+    const formId = randomUUID();
+    const responseId = randomUUID();
+    await db.query(
+      "INSERT INTO public.recruit_forms (id,partner_id,title,kind,fields,slug) VALUES ($1,$2,$3,'application',$4::jsonb,$5)",
+      [
+        formId,
+        ids.partner,
+        "Room attendant application",
+        JSON.stringify([
+          { id: "name", label: "Full name", type: "text", required: true },
+          { id: "email", label: "Email", type: "email", required: true },
+          { id: "experience", label: "Work experience", type: "textarea", required: false },
+        ]),
+        `apply-${formId}`,
+      ],
+    );
+    await db.query(
+      "INSERT INTO public.recruit_form_responses (id,partner_id,form_id,answers) VALUES ($1,$2,$3,$4::jsonb)",
+      [
+        responseId,
+        ids.partner,
+        formId,
+        JSON.stringify({
+          name: "Ama Applicant",
+          email: "ama@example.com",
+          experience: "Worked in hospitality",
+          availability: "Full-time",
+        }),
+      ],
+    );
+    await db.query(
+      "UPDATE public.recruit_candidates SET response_id = $1, email = $2, experience = $3 WHERE id = $4 AND partner_id = $5",
+      [responseId, "ama@example.com", "Worked in hospitality", ids.candidate, ids.partner],
+    );
+    return { ...ids, formId, responseId };
+  }
+
+  async function issueApplicationUpdate(
+    ids: Awaited<ReturnType<typeof seedSubmittedApplication>>,
+    tokenHash: string,
+  ) {
+    const result = await db.query<{ id: string }>(
+      `SELECT public.issue_recruit_application_update(
+        $1,$2,$3,$4,$5::jsonb,$6,$7
+      ) AS id`,
+      [
+        ids.partner,
+        ids.candidate,
+        ids.responseId,
+        tokenHash,
+        JSON.stringify(["experience"]),
+        "Please add the dates for your last two jobs.",
+        ids.creator,
+      ],
+    );
+    return result.rows[0]!.id;
+  }
+
+  describe("Applicant application correction links", () => {
+    it("reissues links by revoking the old one and updates only the requested answers once", async () => {
+      const ids = await seedSubmittedApplication();
+      const firstTokenHash = "11".repeat(32);
+      const nextTokenHash = "22".repeat(32);
+      const firstId = await issueApplicationUpdate(ids, firstTokenHash);
+      const nextId = await issueApplicationUpdate(ids, nextTokenHash);
+
+      const issued = await db.query<{ id: string; status: string }>(
+        "SELECT id,status FROM public.recruit_application_updates WHERE id = ANY($1::uuid[])",
+        [[firstId, nextId]],
+      );
+      expect(Object.fromEntries(issued.rows.map((row) => [row.id, row.status]))).toEqual({
+        [firstId]: "cancelled",
+        [nextId]: "pending",
+      });
+
+      const candidateId = await db.query<{ complete_recruit_application_update: string }>(
+        "SELECT public.complete_recruit_application_update($1,$2::jsonb,$3::jsonb)",
+        [
+          nextTokenHash,
+          JSON.stringify({ experience: "Hotel work, 2022 to 2025" }),
+          JSON.stringify({ experience: "Hotel work, 2022 to 2025" }),
+        ],
+      );
+      const response = await db.query<{ answers: Record<string, string> }>(
+        "SELECT answers FROM public.recruit_form_responses WHERE id = $1",
+        [ids.responseId],
+      );
+      const candidate = await db.query<{ email: string; experience: string }>(
+        "SELECT email,experience FROM public.recruit_candidates WHERE id = $1",
+        [ids.candidate],
+      );
+      const history = await db.query<{
+        status: string;
+        previous_answers: Record<string, string>;
+        submitted_answers: Record<string, string>;
+      }>(
+        "SELECT status,previous_answers,submitted_answers FROM public.recruit_application_updates WHERE id = $1",
+        [nextId],
+      );
+      expect(candidateId.rows[0]?.complete_recruit_application_update).toBe(ids.candidate);
+      expect(response.rows[0]?.answers).toMatchObject({
+        name: "Ama Applicant",
+        email: "ama@example.com",
+        experience: "Hotel work, 2022 to 2025",
+        availability: "Full-time",
+      });
+      expect(candidate.rows[0]).toEqual({
+        email: "ama@example.com",
+        experience: "Hotel work, 2022 to 2025",
+      });
+      expect(history.rows[0]).toMatchObject({
+        status: "completed",
+        previous_answers: { experience: "Worked in hospitality" },
+        submitted_answers: { experience: "Hotel work, 2022 to 2025" },
+      });
+      await expect(
+        db.query("SELECT public.complete_recruit_application_update($1,$2::jsonb,$3::jsonb)", [
+          nextTokenHash,
+          JSON.stringify({ experience: "Try again" }),
+          JSON.stringify({ experience: "Try again" }),
+        ]),
+      ).rejects.toThrow("expired or was already used");
+    });
+
+    it("rejects expired links and changes to fields that were not requested", async () => {
+      const ids = await seedSubmittedApplication();
+      const tokenHash = "33".repeat(32);
+      const requestId = await issueApplicationUpdate(ids, tokenHash);
+      await expect(
+        db.query("SELECT public.complete_recruit_application_update($1,$2::jsonb,$3::jsonb)", [
+          tokenHash,
+          JSON.stringify({ email: "wrong@example.com" }),
+          JSON.stringify({ email: "wrong@example.com" }),
+        ]),
+      ).rejects.toThrow("Invalid application update answers");
+      await db.query(
+        "UPDATE public.recruit_application_updates SET expires_at = now() - interval '1 minute' WHERE id = $1",
+        [requestId],
+      );
+      await expect(
+        db.query("SELECT public.complete_recruit_application_update($1,$2::jsonb,$3::jsonb)", [
+          tokenHash,
+          JSON.stringify({ email: "wrong@example.com" }),
+          JSON.stringify({ email: "wrong@example.com" }),
+        ]),
+      ).rejects.toThrow("expired or was already used");
     });
   });
 });
