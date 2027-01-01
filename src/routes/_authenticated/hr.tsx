@@ -36,6 +36,12 @@ const nav: Record<HrRole, { v: V; l: string; i: LucideIcon }[]> = {
   employee: [{ v: "home", l: "My tasks", i: ListChecks }, { v: "work", l: "My delivered work", i: Award }, { v: "placement", l: "My placement", i: BadgeCheck }],
 };
 const allPages = [...nav.owner, { v: "placement" as V, l: "My placement", i: BadgeCheck }].filter((x) => hrMemberFeatures.some((f) => f.key === x.v));
+const ownerNavGroups: { label: string; views: V[] }[] = [
+  { label: "Customer Service", views: ["records", "candidates", "hiring", "forms", "messaging"] },
+  { label: "Recruitment Operations", views: ["rclients", "workforce", "documents", "fees"] },
+  { label: "Team & Oversight", views: ["home", "team", "tasks", "work", "reports", "payroll"] },
+  { label: "Business Tools", views: ["marketing", "addons", "brand"] },
+];
 const inp = "h-10 w-full rounded-md border border-shop-line bg-shop-surface px-3 text-sm";
 const card = "rounded-lg border border-shop-line bg-shop-surface p-3 sm:p-5";
 
@@ -54,7 +60,18 @@ function HrApp() {
   if (!q.data.plan.active) return <PlanGate plan={q.data.plan} owner={q.data.me.role === "owner"} agency={q.data.brand.name ?? q.data.me.agency} checking={checkingPayment} onSignOut={() => void signOut()} />;
   const h = q.data, role = h.me.role, items = role === "owner" ? nav.owner : [...nav[role].filter((x) => x.v === "home" || x.v === "work"), ...allPages.filter((x) => h.me.features?.includes(x.v as HrFeature))];
   const cur = items.some((x) => x.v === v) ? v : "home";
-  const side = <nav className="space-y-1">{items.map((x) => (["marketing", "reports", "messaging", "payroll"] as V[]).includes(x.v) && !ad.data?.active[x.v as "marketing"] && role !== "owner" ? null : <Link key={x.v} to="/hr" search={{ v: x.v }} onClick={() => setOpen(false)} className={cn("flex items-center gap-2 rounded-md px-3 py-2 text-sm", cur === x.v ? "bg-shop-coral text-shop-on-coral" : "hover:bg-shop-line/40")}><x.i className="size-4 shrink-0" />{x.l}{(["marketing", "reports", "messaging", "payroll"] as V[]).includes(x.v) && !ad.data?.active[x.v as "marketing"] && <span className="ml-auto text-[10px] uppercase opacity-70">Locked</span>}</Link>)}
+  const navItem = (x: (typeof nav.owner)[number]) => {
+    const locked = (["marketing", "reports", "messaging", "payroll"] as V[]).includes(x.v) && !ad.data?.active[x.v as "marketing"];
+    if (locked && role !== "owner") return null;
+    return <Link key={x.v} to="/hr" search={{ v: x.v }} onClick={() => setOpen(false)} className={cn("flex items-center gap-2 rounded-md px-3 py-2 text-sm", cur === x.v ? "bg-shop-coral text-shop-on-coral" : "hover:bg-shop-line/40")}><x.i className="size-4 shrink-0" />{x.l}{locked && <span className="ml-auto text-[10px] uppercase opacity-70">Locked</span>}</Link>;
+  };
+  const side = <nav aria-label="Agency navigation" className={role === "owner" ? "space-y-4" : "space-y-1"}>
+    {role === "owner"
+      ? ownerNavGroups.map((group) => <section key={group.label} aria-label={group.label}>
+        <h2 className="mb-1 px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-shop-muted">{group.label}</h2>
+        <div className="space-y-1">{group.views.map((key) => { const item = items.find((x) => x.v === key); return item ? navItem(item) : null; })}</div>
+      </section>)
+      : items.map(navItem)}
     <button onClick={() => void signOut()} className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-sm hover:bg-shop-line/40"><LogOut className="size-4" />Sign out</button></nav>;
   return <div style={h.brand.color ? ({ "--shop-coral": h.brand.color, "--shop-on-coral": onColor(h.brand.color) } as CSSProperties) : undefined} className="min-h-screen bg-shop-soft text-foreground lg:grid lg:grid-cols-[240px_minmax(0,1fr)]">
     <aside className="hidden border-r border-shop-line bg-shop-surface p-4 lg:block"><Brand h={h} />{side}</aside>
