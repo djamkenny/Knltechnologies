@@ -33,6 +33,7 @@ beforeAll(async () => {
     "20261230111500_candidate_followup_workflow.sql",
     "20261230122000_applicant_specific_forms.sql",
     "20261230143800_recruit_application_correction_links.sql",
+    "20270101193000_records_attendance_outcome.sql",
   ];
   for (const file of migrations)
     await db.exec(readFileSync(join(process.cwd(), "supabase/migrations", file), "utf8"));
@@ -154,6 +155,21 @@ describe("Candidate follow-up contact history", () => {
     expect(contacts.rows).toEqual([
       { method: "call", outcome: "no_answer", notes: "Try again tomorrow." },
     ]);
+  });
+});
+
+describe("Applicant appointment attendance", () => {
+  it("allows an appointment to be explicitly recorded as attended", async () => {
+    const ids = await seedShortlist();
+    await db.query(
+      "INSERT INTO public.hr_hiring_events (partner_id,candidate_id,kind,scheduled_at,outcome,created_by) VALUES ($1,$2,'screening',$3,'attended',$4)",
+      [ids.partner, ids.candidate, "2027-01-02T10:00:00Z", ids.creator],
+    );
+    const event = await db.query<{ outcome: string }>(
+      "SELECT outcome FROM public.hr_hiring_events WHERE partner_id = $1 AND candidate_id = $2",
+      [ids.partner, ids.candidate],
+    );
+    expect(event.rows[0]?.outcome).toBe("attended");
   });
 });
 

@@ -533,7 +533,13 @@ export function CandidateFollowUp({
                     location: String(form.get("location") ?? "").trim(),
                     preparation: String(form.get("preparation") ?? "").trim(),
                     outcome: String(form.get("outcome")) as
-                      "scheduled" | "passed" | "not_suitable" | "hired" | "no_show" | "reschedule",
+                      | "scheduled"
+                      | "attended"
+                      | "passed"
+                      | "not_suitable"
+                      | "hired"
+                      | "no_show"
+                      | "reschedule",
                     notes: String(form.get("staff_notes") ?? "").trim(),
                   },
                 });
@@ -622,7 +628,7 @@ export function CandidateFollowUp({
                   className={input}
                   defaultValue={appointment?.outcome ?? "scheduled"}
                 >
-                  {["scheduled", "passed", "not_suitable", "hired", "no_show", "reschedule"].map(
+                  {["scheduled", "attended", "passed", "not_suitable", "hired", "no_show", "reschedule"].map(
                     (item) => (
                       <option key={item} value={item}>
                         {display(item)}

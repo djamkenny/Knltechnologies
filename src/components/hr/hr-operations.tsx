@@ -18,7 +18,7 @@ function Modal({title,children,onClose}:{title:string;children:React.ReactNode;o
 export function HiringDesk(){
  const records=useRecords('hiring'),get=useServerFn(getHiringOperations),save=useServerFn(saveHiringEvent),qc=useQueryClient();const q=useQuery({queryKey:['hr-hiring'],queryFn:()=>get()});
  type Event=NonNullable<typeof q.data>['events'][number];const [edit,setEdit]=useState<Event|null|undefined>(undefined);const [selected,setSelected]=useState('all');
- const mutation=useMutation({mutationFn:save,onSuccess:async()=>{await qc.invalidateQueries({queryKey:['hr-hiring']});setEdit(undefined);toast.success('Appointment saved.');},onError:(e)=>toast.error(e.message)});
+ const mutation=useMutation({mutationFn:save,onSuccess:async()=>{await Promise.all([qc.invalidateQueries({queryKey:['hr-hiring']}),qc.invalidateQueries({queryKey:['recruit']})]);setEdit(undefined);toast.success('Appointment saved.');},onError:(e)=>toast.error(e.message)});
  const events=q.data?.events??[],d=records.data;const name=(id:string)=>d?.candidates.find(c=>c.id===id)?.name??'Candidate';const company=(id:string|null)=>d?.clients.find(c=>c.id===id)?.name??'Agency screening';
  return <section><Heading title="Hiring desk">Application → agency screening → employer interview → offer → employment. Schedule the next conversation, assign a recruiter, and keep every outcome on the candidate’s record.</Heading>
  <div className="mb-4 grid gap-2 sm:grid-cols-4">{[['Applications',d?.candidates.filter(c=>c.stage==='new').length??0],['Screening',d?.candidates.filter(c=>c.stage==='screening').length??0],['Employer interviews',d?.candidates.filter(c=>c.stage==='interview').length??0],['Employed',d?.employees.filter(e=>e.status==='active').length??0]].map(([l,n])=><div key={l} className={box}><p className="text-xs text-shop-muted">{l}</p><p className="mt-2 text-3xl font-bold tabular-nums">{n}</p></div>)}</div>
@@ -33,7 +33,7 @@ export function HiringDesk(){
  <label className="text-sm">Assigned recruiter<select name="member" className={input} defaultValue={edit?.member_id??''}><option value="">Unassigned</option>{q.data?.members.map(m=><option key={m.id} value={m.id}>{m.name}</option>)}</select></label>
  <label className="text-sm">Date and time<input required name="date" type="datetime-local" className={input} defaultValue={edit?localDate(edit.scheduled_at):''}/></label>
  <label className="text-sm">Location or call details<input name="location" className={input} defaultValue={edit?.location??''}/></label>
- <label className="text-sm">Outcome<select name="outcome" className={input} defaultValue={edit?.outcome??'scheduled'}>{['scheduled','passed','not_suitable','hired','no_show','reschedule'].map(o=><option key={o} value={o}>{o.replace(/_/g,' ')}</option>)}</select></label>
+ <label className="text-sm">Outcome<select name="outcome" className={input} defaultValue={edit?.outcome??'scheduled'}>{['scheduled','attended','passed','not_suitable','hired','no_show','reschedule'].map(o=><option key={o} value={o}>{o.replace(/_/g,' ')}</option>)}</select></label>
  <label className="text-sm sm:col-span-2">Screening / interview notes<textarea name="notes" className={`${input} min-h-24`} defaultValue={edit?.notes??''}/></label><Button type="submit" disabled={mutation.isPending}>Save appointment</Button></form></Modal>}
  </section>;
 }

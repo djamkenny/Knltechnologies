@@ -12,7 +12,7 @@ const eventSchema = z.object({
   scheduled_at: z.string().datetime({ offset: true }),
   location: z.string().trim().max(300),
   preparation: z.string().trim().max(2000),
-  outcome: z.enum(["scheduled", "passed", "not_suitable", "hired", "no_show", "reschedule"]),
+  outcome: z.enum(["scheduled", "attended", "passed", "not_suitable", "hired", "no_show", "reschedule"]),
   notes: z.string().trim().max(4000),
 });
 

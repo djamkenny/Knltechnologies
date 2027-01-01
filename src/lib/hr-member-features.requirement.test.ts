@@ -11,4 +11,9 @@ describe("HR member feature access", () => {
     expect(memberHasFeature("employee", null, "placement")).toBe(true);
     expect(memberHasFeature("employee", null, "candidates")).toBe(false);
   });
+
+  it("includes the Records workspace for recruiters but leaves employee access opt-in", () => {
+    expect(memberHasFeature("recruiter", null, "records")).toBe(true);
+    expect(memberHasFeature("employee", null, "records")).toBe(false);
+  });
 });

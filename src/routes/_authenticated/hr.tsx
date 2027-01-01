@@ -10,14 +10,14 @@ import { HiringDesk, AgencyDocuments, SalaryFees } from "@/components/hr/hr-oper
 import { AssignmentDialog, TeamActivity } from "@/components/hr/hr-assignments";
 import { AddonStore, AddonTool, useHrAddons } from "@/components/hr/hr-addons";
 import { PlanGate, PlanStatus, usePlanReturn } from "@/components/hr/hr-plan";
-import { RecruitView } from "@/components/business/recruit-views";
+import { RecruitRecords, RecruitView } from "@/components/business/recruit-views";
 import { actOnHrTask, createHrMember, getHrHome, saveHrBrand, updateHrMember } from "@/lib/hr.functions";
 import { getRecruitData } from "@/lib/recruit.functions";
 import { hrStatus, hrMemberFeatures, memberFeatures, type HrRole, type HrFeature } from "@/lib/hr";
 import { NotificationBell, useSignOut } from "@/components/oasis/account-actions";
 
-type V = "home" | "team" | "tasks" | "work" | "rclients" | "candidates" | "workforce" | "forms" | "placement" | "addons" | "marketing" | "reports" | "messaging" | "payroll" | "brand" | "hiring" | "documents" | "fees";
-const views: V[] = ["home", "team", "tasks", "work", "rclients", "candidates", "workforce", "forms", "placement", "addons", "marketing", "reports", "messaging", "payroll", "brand", "hiring", "documents", "fees"];
+type V = "home" | "team" | "tasks" | "work" | "records" | "rclients" | "candidates" | "workforce" | "forms" | "placement" | "addons" | "marketing" | "reports" | "messaging" | "payroll" | "brand" | "hiring" | "documents" | "fees";
+const views: V[] = ["home", "team", "tasks", "work", "records", "rclients", "candidates", "workforce", "forms", "placement", "addons", "marketing", "reports", "messaging", "payroll", "brand", "hiring", "documents", "fees"];
 
 export const Route = createFileRoute("/_authenticated/hr")({
   validateSearch: (s: Record<string, unknown>): { v?: V; reference?: string } => ({ ...(views.includes(s["v"] as V) ? { v: s["v"] as V } : {}), ...(typeof s["reference"] === "string" ? { reference: s["reference"] } : {}) }),
@@ -31,8 +31,8 @@ export const Route = createFileRoute("/_authenticated/hr")({
 type Home = Awaited<ReturnType<typeof getHrHome>>;
 type Task = Home["tasks"][number];
 const nav: Record<HrRole, { v: V; l: string; i: LucideIcon }[]> = {
-  owner: [{ v: "hiring", l: "Hiring desk", i: UserSearch }, { v: "documents", l: "Documents", i: ClipboardList }, { v: "fees", l: "Salary fees", i: Wallet }, { v: "home", l: "Overview", i: HomeIcon }, { v: "team", l: "Team & Logins", i: Users }, { v: "tasks", l: "Assign & Review", i: ListChecks }, { v: "work", l: "Work Delivered", i: Award }, { v: "rclients", l: "Clients & Job Orders", i: Building2 }, { v: "candidates", l: "Candidates", i: UserSearch }, { v: "workforce", l: "Employees", i: BadgeCheck }, { v: "forms", l: "Forms", i: ClipboardList }, { v: "marketing", l: "Marketing Kit", i: Megaphone }, { v: "reports", l: "Reports", i: BarChart3 }, { v: "messaging", l: "Messaging", i: MessageCircle }, { v: "payroll", l: "Payroll", i: Wallet }, { v: "addons", l: "Add-ons store", i: Sparkles }, { v: "brand", l: "Branding", i: Palette }],
-  recruiter: [{ v: "home", l: "My tasks", i: ListChecks }, { v: "work", l: "My delivered work", i: Award }, { v: "candidates", l: "Candidates", i: UserSearch }, { v: "rclients", l: "Clients & Job Orders", i: Building2 }, { v: "forms", l: "Forms", i: ClipboardList }, { v: "marketing", l: "Marketing Kit", i: Megaphone }, { v: "messaging", l: "Messaging", i: MessageCircle }],
+  owner: [{ v: "hiring", l: "Hiring desk", i: UserSearch }, { v: "records", l: "Recruitment records", i: ClipboardList }, { v: "documents", l: "Documents", i: ClipboardList }, { v: "fees", l: "Salary fees", i: Wallet }, { v: "home", l: "Overview", i: HomeIcon }, { v: "team", l: "Team & Logins", i: Users }, { v: "tasks", l: "Assign & Review", i: ListChecks }, { v: "work", l: "Work Delivered", i: Award }, { v: "rclients", l: "Clients & Job Orders", i: Building2 }, { v: "candidates", l: "Candidates", i: UserSearch }, { v: "workforce", l: "Employees", i: BadgeCheck }, { v: "forms", l: "Forms", i: ClipboardList }, { v: "marketing", l: "Marketing Kit", i: Megaphone }, { v: "reports", l: "Reports", i: BarChart3 }, { v: "messaging", l: "Messaging", i: MessageCircle }, { v: "payroll", l: "Payroll", i: Wallet }, { v: "addons", l: "Add-ons store", i: Sparkles }, { v: "brand", l: "Branding", i: Palette }],
+  recruiter: [{ v: "home", l: "My tasks", i: ListChecks }, { v: "work", l: "My delivered work", i: Award }, { v: "records", l: "Recruitment records", i: ClipboardList }, { v: "candidates", l: "Candidates", i: UserSearch }, { v: "rclients", l: "Clients & Job Orders", i: Building2 }, { v: "forms", l: "Forms", i: ClipboardList }, { v: "marketing", l: "Marketing Kit", i: Megaphone }, { v: "messaging", l: "Messaging", i: MessageCircle }],
   employee: [{ v: "home", l: "My tasks", i: ListChecks }, { v: "work", l: "My delivered work", i: Award }, { v: "placement", l: "My placement", i: BadgeCheck }],
 };
 const allPages = [...nav.owner, { v: "placement" as V, l: "My placement", i: BadgeCheck }].filter((x) => hrMemberFeatures.some((f) => f.key === x.v));
@@ -73,6 +73,7 @@ function HrApp() {
       {cur === "tasks" && <Assign h={h} />}
       {cur === "work" && <Work h={h} />}
       {cur === "placement" && <Placement h={h} />}
+      {cur === "records" && <RecruitRecords hr={h} />}
       {cur === "addons" && <AddonStore reference={reference} />}
       {(cur === "marketing" || cur === "reports" || cur === "messaging" || cur === "payroll") && <AddonTool k={cur} onOpen={() => void nav2({ to: "/hr", search: { v: "addons" } })} />}
       {(cur === "rclients" || cur === "candidates" || cur === "workforce" || cur === "forms") && <RecruitView m={cur} hr={h} onAddons={role === "owner" ? () => void nav2({ to: "/hr", search: { v: "addons" } }) : undefined} />}

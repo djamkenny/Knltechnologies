@@ -86,7 +86,7 @@ vi.mock("@/lib/hr-shortlist.functions", () => ({
 }));
 afterEach(cleanup);
 function open(
-  m: "candidates" | "forms" = "candidates",
+  m: "candidates" | "records" | "forms" = "candidates",
   appointments: {
     id: string;
     candidate_id: string;
@@ -123,6 +123,7 @@ function open(
         source: "Online form",
         response_id: "response-one",
         created_at: "2026-12-12T10:00:00Z",
+        job_category: "Housekeeper",
       },
     ],
     forms: [
@@ -144,6 +145,7 @@ function open(
         answers: {
           name: "Alex Applicant",
           experience: "Five years in customer service",
+          job_category: "Housekeeper",
           extra: "Available next month",
           cv: "File: Alex CV.pdf",
         },
@@ -198,6 +200,28 @@ describe("Candidate records show their status and keep submitted applications re
     fireEvent.click(scheduledList);
     expect(scheduledList.getAttribute("aria-pressed")).toBe("true");
     expect(screen.getByRole("button", { name: "View record for Alex Applicant" })).toBeTruthy();
+  });
+  it("Recruitment Records separates domestic candidates and appointment attendees", () => {
+    open("records", [
+      {
+        id: "appointment-one",
+        candidate_id: "candidate-one",
+        kind: "screening",
+        scheduled_at: "2027-01-02T10:00:00.000Z",
+        outcome: "attended",
+      },
+    ]);
+    expect(screen.getByRole("table", { name: "Recruitment records" })).toBeTruthy();
+    const domestic = screen.getByRole("tab", { name: "Domestic (1)" });
+    fireEvent.click(domestic);
+    expect(domestic.getAttribute("aria-selected")).toBe("true");
+    expect(screen.getByRole("button", { name: "View record" })).toBeTruthy();
+    const walkIns = screen.getByRole("tab", { name: "Walk-ins (1)" });
+    fireEvent.click(walkIns);
+    expect(walkIns.getAttribute("aria-selected")).toBe("true");
+    fireEvent.click(screen.getByRole("button", { name: "View record" }));
+    const record = screen.getByRole("dialog", { name: "Recruitment record for Alex Applicant" });
+    expect(record.textContent).toContain("Screening · Attended");
   });
   it("An agency staff member can find applicants waiting to correct their application", () => {
     open(

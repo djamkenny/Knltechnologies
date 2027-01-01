@@ -11,7 +11,7 @@ const tables = { clients: "recruit_clients", jobs: "recruit_jobs", candidates: "
 type Entity = keyof typeof tables;
 const schemas = { clients: clientSchema, jobs: jobSchema, candidates: candidateSchema, employees: employeeSchema, forms: formSchema };
 const entity = z.enum(["clients", "jobs", "candidates", "employees", "forms"]);
-const recruitDataFeatures = ["rclients", "candidates", "workforce", "forms", "hiring", "documents", "fees"] as const;
+const recruitDataFeatures = ["rclients", "candidates", "records", "workforce", "forms", "hiring", "documents", "fees"] as const;
 export type RecruitDataFeature = (typeof recruitDataFeatures)[number];
 type RecruitDataKey = "clients" | "jobs" | "candidates" | "employees" | "forms" | "responses";
 type ApplicationUpdateRecord = {
@@ -29,6 +29,7 @@ const allRecruitDataKeys: RecruitDataKey[] = ["clients", "jobs", "candidates", "
 const recruitDataByFeature: Record<RecruitDataFeature, RecruitDataKey[]> = {
   rclients: ["clients", "jobs", "candidates", "employees"],
   candidates: ["clients", "jobs", "candidates", "forms", "responses"],
+  records: ["clients", "jobs", "candidates", "forms", "responses"],
   workforce: ["clients", "jobs", "employees"],
   forms: ["jobs", "forms", "responses"],
   hiring: ["clients", "candidates", "employees"],
@@ -80,13 +81,12 @@ export const getRecruitData = createServerFn({ method: "POST" })
       visible.has("candidates")
         ? d
             .from("hr_hiring_events")
-            .select("id,candidate_id,kind,scheduled_at,outcome")
+            .select("id,candidate_id,kind,scheduled_at,outcome,location,notes,client_id,member_id")
             .eq("partner_id", scope.partnerId)
-            .eq("outcome", "scheduled")
             .order("scheduled_at", { ascending: false })
             .limit(1000)
         : Promise.resolve({ data: [], error: null }),
-      data.feature === "candidates"
+      data.feature === "candidates" || data.feature === "records"
         ? q("recruit_application_updates", "id,candidate_id,response_id,requested_fields,instructions,status,expires_at,created_at,completed_at")
         : Promise.resolve({ data: [], error: null }),
     ]);
@@ -101,9 +101,9 @@ export const getRecruitData = createServerFn({ method: "POST" })
       employees: (visible.has("employees") ? employees.data ?? [] : []) as any[], forms: (visible.has("forms") ? forms.data ?? [] : []) as any[],
       responses: (visible.has("responses") ? responses.data ?? [] : []) as { id: string; form_id: string; answers: Record<string, string>; created_at: string }[],
       appointments: appointments.data ?? [],
-      applicationUpdates: (data.feature === "candidates" ? applicationUpdates.data ?? [] : []) as ApplicationUpdateRecord[],
+      applicationUpdates: (data.feature === "candidates" || data.feature === "records" ? applicationUpdates.data ?? [] : []) as ApplicationUpdateRecord[],
       screening: { system: agency?.auto_screen_system ?? true, ai: agency?.auto_screen_ai ?? false, owner: !!agency && agency.owner_user_id === context.userId, agency: !!agency },
-    } as { screening: { system: boolean; ai: boolean; owner: boolean; agency: boolean }; clients: Rec[]; jobs: Rec[]; candidates: Rec[]; employees: Rec[]; forms: Rec[]; responses: { id: string; form_id: string; answers: Record<string, string>; created_at: string }[]; appointments: { id: string; candidate_id: string; kind: string; scheduled_at: string; outcome: string }[]; applicationUpdates: ApplicationUpdateRecord[] };
+    } as { screening: { system: boolean; ai: boolean; owner: boolean; agency: boolean }; clients: Rec[]; jobs: Rec[]; candidates: Rec[]; employees: Rec[]; forms: Rec[]; responses: { id: string; form_id: string; answers: Record<string, string>; created_at: string }[]; appointments: { id: string; candidate_id: string; kind: string; scheduled_at: string; outcome: string; location: string | null; notes: string | null; client_id: string | null; member_id: string | null }[]; applicationUpdates: ApplicationUpdateRecord[] };
   });
 type K = "name" | "title" | "status" | "stage" | "email" | "phone" | "industry" | "contact_name" | "notes" | "location" | "salary" | "job_type" | "openings" | "description" | "client_id" | "job_id" | "candidate_id" | "skills" | "experience" | "source" | "role" | "start_date" | "end_date" | "pay_rate" | "bill_rate" | "kind" | "slug" | "active" | "fields" | "created_at" | "response_id" | "age" | "hometown" | "marital_status" | "children" | "years_experience" | "accommodation" | "ai_score" | "ai_reason" | "ai_action" | "ai_screened_at" | "category" | "requirements" | "job_category" | "preferred_location";
 // eslint-disable-next-line @typescript-eslint/no-explicit-any

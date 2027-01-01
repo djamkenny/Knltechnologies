@@ -6,7 +6,7 @@ import { Copy, Download, ExternalLink, Plus, Send, Trash2, UserCheck, X } from "
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { createApplicationUpdate, deleteRecruit, getRecruitData, hireCandidate, saveRecruit, type Rec } from "@/lib/recruit.functions";
-import { candidateLists, candidateStages, fieldTypes, formKinds, formTemplates, inList, jobStatuses, jobTypes, label, profileFacts, profileFields, whatsappLink, type CandidateList, type FormField } from "@/lib/recruit";
+import { appointmentWasAttended, candidateLists, candidateRecordGroups, candidateStages, candidateWasSentToInterview, classifyApplicationCandidate, fieldTypes, formKinds, formTemplates, inList, jobStatuses, jobTypes, label, profileFacts, profileFields, whatsappLink, type CandidateList, type CandidateRecordGroup, type FormField } from "@/lib/recruit";
 import { getApplicationDocuments } from "@/lib/hr-operations.functions";
 import { RecordAssignment, type HrHome } from "@/components/hr/hr-assignments";
 import { useHrAddons } from "@/components/hr/hr-addons";
@@ -15,7 +15,7 @@ import { CandidateFollowUp } from "@/components/hr/candidate-follow-up";
 import { AutoScreeningPanel, LocationBoard, MatchingCandidates, MatchingCompanies, screeningOf } from "@/components/hr/hr-matching";
 import { AiPanel, AiScore, Avatar, FileViewer, MoveButtons, ProfileCard, SendToEmployer, SentShortlists, filesOf, isPhoto, useCandidateFiles, useMoveCandidate, type CandidateFile } from "@/components/hr/candidate-pipeline";
 
-type M = "rclients" | "candidates" | "workforce" | "forms";
+type M = "rclients" | "candidates" | "records" | "workforce" | "forms";
 type Data = Awaited<ReturnType<typeof getRecruitData>>;
 const inp = "h-10 w-full rounded-md border border-shop-line bg-shop-surface px-3 text-sm";
 const ghs = (n: unknown) => (n === null || n === undefined || n === "" ? "—" : `GH₵ ${Number(n).toLocaleString()}`);
@@ -80,8 +80,13 @@ export function RecruitView({ m, hr, onAddons }: { m: M; hr?: HrHome | undefined
   if (q.error || !q.data) return <div className={cardCls}><p className="text-sm text-destructive">{q.error instanceof Error ? q.error.message : "Could not load."}</p></div>;
   if (m === "rclients") return <ClientsJobs d={q.data} hr={hr} />;
   if (m === "candidates") return <Candidates d={q.data} hr={hr} onAddons={onAddons} />;
+  if (m === "records") return <Records d={q.data} />;
   if (m === "workforce") return <Workforce d={q.data} hr={hr} />;
   return <Forms d={q.data} hr={hr} />;
+}
+
+export function RecruitRecords({ hr }: { hr?: HrHome | undefined }) {
+  return <RecruitView m="records" hr={hr} />;
 }
 
 function ClientsJobs({ d, hr }: { d: Data; hr?: HrHome | undefined }) {
@@ -197,6 +202,164 @@ function Candidates({ d, hr, onAddons }: { d: Data; hr?: HrHome | undefined; onA
     {hiring && <Editor title={`Hire ${hiring.name}`} initial={{ start_date: new Date().toISOString().slice(0, 10) }} onClose={() => setHiring(null)} onSave={async (v) => { try { await hire({ data: { id: hiring.id, ...(v["start_date"] ? { start_date: String(v["start_date"]) } : {}), ...(v["pay_rate"] ? { pay_rate: Number(v["pay_rate"]) } : {}), ...(v["bill_rate"] ? { bill_rate: Number(v["bill_rate"]) } : {}) } }); toast.success(`${hiring.name} is now an employee`); await a.refresh(); return true; } catch (e) { toast.error(e instanceof Error ? e.message : "Could not hire"); return false; } }} fields={[{ k: "start_date", l: "Start date", type: "date" }, { k: "pay_rate", l: "Pay to employee (GH₵ / month)", type: "number" }, { k: "bill_rate", l: "Charge to client (GH₵ / month)", type: "number" }]} />}
   </section>;
 }
+
+function Records({ d }: { d: Data }) {
+  const [tab, setTab] = useState<CandidateRecordGroup>("all");
+  const [search, setSearch] = useState("");
+  const [stage, setStage] = useState("");
+  const [recordId, setRecordId] = useState<string | null>(null);
+  const records = d.candidates.map((candidate) => {
+    const response = d.responses.find((item) => item.id === candidate.response_id);
+    const job = d.jobs.find((item) => item.id === candidate.job_id);
+    const events = d.appointments.filter((item) => item.candidate_id === candidate.id);
+    return {
+      candidate,
+      response,
+      job,
+      events,
+      form: d.forms.find((item) => item.id === response?.form_id),
+      classification: classifyApplicationCandidate({
+        candidateCategory: candidate.job_category,
+        applicationCategory: response?.answers?.["job_category"],
+        jobCategory: job?.category,
+        jobTitle: job?.title,
+      }),
+    };
+  });
+  const byGroup = (group: CandidateRecordGroup, entry: (typeof records)[number]) => {
+    if (group === "all") return true;
+    if (group === "walk_ins") return entry.events.some((event) => appointmentWasAttended(event.outcome));
+    if (group === "interviews") return candidateWasSentToInterview(entry.candidate.stage, entry.events.map((event) => event.kind));
+    return entry.classification === group;
+  };
+  const count = (group: CandidateRecordGroup) => records.filter((entry) => byGroup(group, entry)).length;
+  const shown = records.filter((entry) => {
+    if (!byGroup(tab, entry) || (stage && (entry.candidate.stage || "new") !== stage)) return false;
+    if (!search) return true;
+    const haystack = [
+      entry.candidate.name,
+      entry.candidate.email,
+      entry.candidate.phone,
+      entry.candidate.source,
+      entry.candidate.job_category,
+      entry.job?.title,
+      entry.job?.category,
+      ...Object.values(entry.response?.answers ?? {}),
+    ].filter(Boolean).join(" ").toLowerCase();
+    return haystack.includes(search.toLowerCase());
+  });
+  const selected = records.find((entry) => entry.candidate.id === recordId);
+  const stageLabel = (value: string | null | undefined) =>
+    candidateStages.find((item) => item.key === value)?.label ?? label(value || "new");
+  const tabClass = (active: boolean) =>
+    cn("whitespace-nowrap rounded-full border px-3 py-1.5 text-xs font-semibold", active ? "border-shop-coral bg-shop-coral/15" : "border-shop-line");
+  const groups: { key: CandidateRecordGroup; label: string }[] = [
+    { key: "all", label: "All applications" },
+    { key: "walk_ins", label: "Walk-ins" },
+    { key: "domestic", label: "Domestic" },
+    { key: "professional", label: "Professional" },
+    { key: "unclassified", label: "Unclassified" },
+    { key: "interviews", label: "Sent to interview" },
+  ];
+  return <section className="space-y-4">
+    <Header kicker="Recruitment" title="Recruitment records" text="One register of applications, their current stage, appointment attendance and interview history. Candidate type is assigned from the application or linked job category; unclear categories stay unclassified." />
+    <Stats items={[
+      ["Applications", d.candidates.length],
+      ["Walk-ins attended", count("walk_ins")],
+      ["Domestic", count("domestic")],
+      ["Professional", count("professional")],
+    ]} />
+    <div role="tablist" aria-label="Recruitment record sections" className="-mx-1 flex gap-1 overflow-x-auto px-1 pb-1">
+      {groups.map((group) => <button
+        key={group.key}
+        type="button"
+        role="tab"
+        aria-selected={tab === group.key}
+        onClick={() => setTab(group.key)}
+        className={tabClass(tab === group.key)}
+      >{group.label} ({count(group.key)})</button>)}
+    </div>
+    <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_220px]">
+      <input className={inp} aria-label="Search recruitment records" placeholder="Search name, contact, job or application" value={search} onChange={(event) => setSearch(event.target.value)} />
+      <select aria-label="Filter by application stage" className={inp} value={stage} onChange={(event) => setStage(event.target.value)}>
+        <option value="">All stages</option>
+        {candidateStages.map((item) => <option key={item.key} value={item.key}>{item.label}</option>)}
+      </select>
+    </div>
+    <Table
+      name="Recruitment records"
+      empty="No applications match this section and filter."
+      cols={["Applicant", "Application / job", "Candidate type", "Current stage", "Appointment", ""]}
+      rows={shown.map((entry) => {
+        const attended = entry.events.find((event) => appointmentWasAttended(event.outcome));
+        const upcoming = entry.events.find((event) => event.outcome === "scheduled");
+        const appointment = attended
+          ? `Attended · ${new Date(attended.scheduled_at).toLocaleDateString()}`
+          : upcoming
+            ? `Scheduled · ${new Date(upcoming.scheduled_at).toLocaleDateString()}`
+            : "No appointment recorded";
+        const typeLabel = entry.classification === "unclassified"
+          ? "Unclassified"
+          : label(entry.classification);
+        return [
+          <div key="applicant">
+            <p className="font-semibold">{entry.candidate.name}</p>
+            <p className="mt-0.5 text-xs text-shop-muted">{entry.candidate.phone || entry.candidate.email || entry.candidate.source || "Contact not recorded"}</p>
+          </div>,
+          <div key="application">
+            <p>{entry.form?.title || "Application record"}</p>
+            <p className="mt-0.5 text-xs text-shop-muted">{entry.job?.title || "General application"}</p>
+          </div>,
+          <Pill key="type" tone={entry.classification === "unclassified" ? "muted" : "warn"}>{typeLabel}</Pill>,
+          <Pill key="stage" tone={["offer", "placed"].includes(entry.candidate.stage) ? "good" : "muted"}>{stageLabel(entry.candidate.stage)}</Pill>,
+          <span key="appointment" className="text-xs">{appointment}</span>,
+          <Button key="view" size="sm" variant="outline" onClick={() => setRecordId(entry.candidate.id)}>View record</Button>,
+        ];
+      })}
+    />
+    {selected && <div role="dialog" aria-label={`Recruitment record for ${selected.candidate.name}`} className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 sm:items-center sm:p-4">
+      <div className="max-h-[92vh] w-full max-w-3xl overflow-y-auto rounded-t-xl border border-shop-line bg-shop-surface p-4 sm:rounded-xl sm:p-6">
+        <div className="flex items-start justify-between gap-3">
+          <div><p className="text-xs uppercase tracking-widest text-shop-muted">Application record</p><h2 className="mt-1 font-shop-display text-2xl font-bold">{selected.candidate.name}</h2><p className="mt-1 text-sm text-shop-muted">{selected.form?.title || "Application record"} · {selected.job?.title || "General application"}</p></div>
+          <Button variant="ghost" onClick={() => setRecordId(null)}>Close</Button>
+        </div>
+        <div className="my-4 flex flex-wrap gap-2">
+          <Pill>{label(selected.classification)}</Pill>
+          <Pill tone={["offer", "placed"].includes(selected.candidate.stage) ? "good" : "muted"}>{stageLabel(selected.candidate.stage)}</Pill>
+          <Pill>{selected.response?.created_at ? `Registered · ${new Date(selected.response.created_at).toLocaleString()}` : `Added · ${selected.candidate.created_at ? new Date(selected.candidate.created_at).toLocaleString() : "date unavailable"}`}</Pill>
+        </div>
+        <dl className="grid gap-3 rounded-lg border border-shop-line bg-shop-soft p-4 sm:grid-cols-2">
+          {[
+            ["Email", selected.candidate.email],
+            ["Phone", selected.candidate.phone],
+            ["Job category", selected.candidate.job_category || selected.response?.answers?.["job_category"] || selected.job?.category],
+            ["Source", selected.candidate.source],
+            ["Preferred location", selected.candidate.preferred_location],
+            ["Skills", selected.candidate.skills],
+          ].map(([key, value]) => <div key={key}><dt className="text-xs font-semibold text-shop-muted">{key}</dt><dd className="mt-1 whitespace-pre-wrap break-words text-sm">{value || "Not recorded"}</dd></div>)}
+        </dl>
+        {selected.response && <div className="mt-4">
+          <h3 className="font-semibold">Submitted application</h3>
+          <dl className="mt-2 grid gap-2 rounded-lg border border-shop-line p-3 sm:grid-cols-2">
+            {Object.entries(selected.response.answers ?? {}).map(([key, value]) => {
+              const field = (selected.form?.fields as FormField[] | undefined)?.find((item) => item.id === key);
+              return <div key={key}><dt className="text-xs font-semibold text-shop-muted">{field?.label || label(key)}</dt><dd className="mt-1 break-words text-sm">{value || "Not answered"}</dd></div>;
+            })}
+          </dl>
+        </div>}
+        <div className="mt-4">
+          <h3 className="font-semibold">Appointments and interviews</h3>
+          {selected.events.length ? <ol className="mt-2 space-y-2">{selected.events.map((event) => <li key={event.id} className="rounded-lg border border-shop-line p-3">
+            <div className="flex flex-wrap items-center justify-between gap-2"><p className="text-sm font-semibold">{label(event.kind)} · {label(event.outcome)}</p><p className="text-xs text-shop-muted">{new Date(event.scheduled_at).toLocaleString()}</p></div>
+            {event.location && <p className="mt-1 text-xs text-shop-muted">{event.location}</p>}
+            {event.notes && <p className="mt-2 whitespace-pre-wrap text-sm">{event.notes}</p>}
+          </li>)}</ol> : <p className="mt-2 rounded-lg border border-dashed border-shop-line p-3 text-sm text-shop-muted">No appointments or interviews recorded.</p>}
+        </div>
+      </div>
+    </div>}
+  </section>;
+}
+
 function CandidateStatus({ stage }: { stage: string }) {
   const text = candidateStages.find((s) => s.key === stage)?.label ?? label(stage || "new");
   return <Pill tone={stage === "placed" ? "good" : ["shortlisted", "screening", "interview", "offer"].includes(stage) ? "warn" : "muted"}><span aria-hidden="true" className="mr-1.5 inline-block size-1.5 rounded-full bg-current" />{text}</Pill>;

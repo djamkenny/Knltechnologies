@@ -23,6 +23,7 @@ export type HrRecordType = (typeof hrRecordTypes)[number]["key"];
 
 /** Pages the agency owner can switch on per team member; "My tasks" and "Delivered work" are always on. */
 export const hrMemberFeatures = [
+  { key: "records", label: "Recruitment records" },
   { key: "hiring", label: "Hiring desk" },
   { key: "documents", label: "Documents" },
   { key: "fees", label: "Salary fees" },
@@ -38,7 +39,7 @@ export const hrMemberFeatures = [
 ] as const;
 export type HrFeature = (typeof hrMemberFeatures)[number]["key"];
 export const hrDefaultFeatures: Record<"recruiter" | "employee", HrFeature[]> = {
-  recruiter: ["hiring", "documents", "candidates", "rclients", "forms", "marketing", "messaging"],
+  recruiter: ["hiring", "documents", "records", "candidates", "rclients", "forms", "marketing", "messaging"],
   employee: ["placement"],
 };
 /** A member's pages: their saved choice, or the role's defaults when never set. */

@@ -1,10 +1,61 @@
 import { z } from "zod";
-import { jobCategories } from "./hr-matching";
+import { inferCategory, jobCategories } from "./hr-matching";
 
 export const candidateStages = [
   { key: "new", label: "New" }, { key: "shortlisted", label: "Shortlisted" }, { key: "screening", label: "Screening" }, { key: "interview", label: "Interview" },
   { key: "offer", label: "Offer" }, { key: "placed", label: "Hired" }, { key: "rejected", label: "Not suitable" },
 ] as const;
+export const candidateRecordGroups = [
+  { key: "all", label: "All applications" },
+  { key: "walk_ins", label: "Walk-ins" },
+  { key: "domestic", label: "Domestic" },
+  { key: "professional", label: "Professional" },
+  { key: "unclassified", label: "Unclassified" },
+  { key: "interviews", label: "Sent to interview" },
+] as const;
+export type CandidateRecordGroup = (typeof candidateRecordGroups)[number]["key"];
+export type CandidateClassification = Exclude<CandidateRecordGroup, "all" | "walk_ins" | "interviews">;
+const domesticCategories = new Set(["housekeeper", "caregiver nanny", "cleaner", "cook", "gardener"]);
+const professionalCategories = new Set(["sales", "office admin", "hospitality", "construction"]);
+
+function normalizedCategory(value: string) {
+  return value.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+}
+
+export function classifyCandidateCategory(category: string | null | undefined): CandidateClassification {
+  const normalized = normalizedCategory(category ?? "");
+  if (domesticCategories.has(normalized)) return "domestic";
+  if (professionalCategories.has(normalized)) return "professional";
+  return "unclassified";
+}
+
+export function classifyApplicationCandidate({
+  candidateCategory,
+  applicationCategory,
+  jobCategory,
+  jobTitle,
+}: {
+  candidateCategory?: string | null;
+  applicationCategory?: string | null;
+  jobCategory?: string | null;
+  jobTitle?: string | null;
+}): CandidateClassification {
+  const category =
+    candidateCategory?.trim() ||
+    applicationCategory?.trim() ||
+    jobCategory?.trim() ||
+    inferCategory(jobTitle);
+  return classifyCandidateCategory(category);
+}
+
+const attendedAppointmentOutcomes = new Set(["attended", "passed", "not_suitable", "hired"]);
+export function appointmentWasAttended(outcome: string | null | undefined) {
+  return attendedAppointmentOutcomes.has(outcome ?? "");
+}
+
+export function candidateWasSentToInterview(stage: string | null | undefined, eventKinds: string[]) {
+  return ["interview", "offer", "placed"].includes(stage ?? "") || eventKinds.includes("employer_interview");
+}
 export const jobStatuses = ["open", "on_hold", "filled", "closed"] as const;
 export const jobTypes = ["full_time", "part_time", "contract", "temporary", "internship"] as const;
 export const formKinds = [
